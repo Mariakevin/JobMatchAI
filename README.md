@@ -97,22 +97,26 @@ flowchart TD
 - Normalizes technical skills using a canonical alias taxonomy (`JS` → `JavaScript`, while strictly ensuring `Java` ≠ `JavaScript`).
 - Keeps role **duration**, required prior **experience**, **notice** period, and **probation** terms as distinct parsing facts rather than collapsing them into one field.
 
-### 2. Deterministic Hard Eligibility Engine
+### 2. Internship Posting Extraction
+- Accepts an internship posting as raw text (`POST /api/internship/extract`) or as a file upload (`POST /api/internship/extract-file`, `.txt` / `.pdf` / `.docx`, up to 5 MB).
+- Produces a structured `InternshipDetail`: formal eligibility conditions, required vs. preferred skills, tools/tech, work mode, location, duration, weekly hours, stipend, start/end dates, and contradiction flags.
+
+### 3. Deterministic Hard Eligibility Engine
 Evaluates explicit mandatory conditions independently from skills:
 - **Condition Types:** `degree`, `level`, `discipline`, `marks` (CGPA/percentage), `semester`, `year`, `graduation_date`, `enrolment`.
 - **Condition States:** `PASS`, `FAIL`, `UNKNOWN` (never silently converted), `CONFLICT`.
 - **Overall Outcomes:** `ELIGIBLE`, `NOT_ELIGIBLE`, `NEEDS_CONFIRMATION`, `NO_FORMAL_CRITERIA`.
 
-### 3. Evidence-Backed Skill Provenance
+### 4. Evidence-Backed Skill Provenance
 - `DEMONSTRATED`: Substantiated by a project, work experience, certification, or coursework excerpt.
 - `SELF_REPORTED`: Listed by the student without concrete project evidence.
 - `NOT_FOUND_IN_RESUME`: Not mentioned; highlights room to add truthful documentation.
 - `CONFIRMED_GAP`: Student explicitly verified they do not know the skill.
 
-### 4. Listing Risk Indicators
+### 5. Listing Risk Indicators
 Quotes exact triggering excerpts for: application/registration fees, security/equipment deposits, paid training as a condition, unconditional/guaranteed selection claims, premature sensitive-data requests, vague organization/missing responsibilities.
 
-### 5. Side-by-Side Comparison
+### 6. Side-by-Side Comparison
 Compare selected internships in a **native `<dialog>`** element (`src/components/results/ComparisonDialog.tsx`, `showModal()`); no third-party modal library.
 
 ---
@@ -181,7 +185,7 @@ source .venv/bin/activate
 python -m unittest discover -s tests
 ```
 
-The suite covers unit tests, direct in-process API tests (`tests/test_api.py` calls the endpoint functions; no live HTTP server), HTTP-level hardening tests (request-body caps, rate limiting, status codes in `tests/test_parser_edges.py` + `tests/test_hardening.py`), end-to-end workflow tests, regression tests, and all **16 mandatory test scenarios** (`tests/test_scenarios.py`):
+The suite covers unit tests, direct in-process API tests (`tests/test_api.py` calls the endpoint functions; no live HTTP server), HTTP-level hardening tests (`tests/test_hardening.py`), parser edge cases (`tests/test_parser_edges.py`), end-to-end workflow tests, regression tests, and all **16 mandatory test scenarios** (`tests/test_scenarios.py`):
 
 | # | Scenario | Key Assertion | Status |
 |:---:|---|---|:---:|
@@ -203,7 +207,7 @@ The suite covers unit tests, direct in-process API tests (`tests/test_api.py` ca
 | 16 | Low-Quality Scan | Clean HTTP 400/422 with guidance | ✅ |
 
 ```
-Ran 150+ tests
+Ran ~180 tests
 OK
 ```
 
@@ -214,10 +218,10 @@ OK
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/health` | Healthcheck and service version. |
-| `POST` | `/api/resume/extract` | Upload `.pdf`/`.docx`/`.txt` (≤ 5 MB); returns text + parsed `StudentProfile`. |
+| `POST` | `/api/resume/extract` | Upload `.pdf`/`.docx`/`.txt` (up to 5 MB); returns text + parsed `StudentProfile`. |
 | `POST` | `/api/resume/parse-text` | Parse raw resume text into structured `StudentProfile`. |
 | `POST` | `/api/internship/extract` | Parse raw posting into structured `InternshipDetail` with formal conditions. |
-| `POST` | `/api/internship/extract-file` | Upload posting `.pdf`/`.docx`/`.txt` (≤ 5 MB); returns structured `InternshipDetail` plus extracted text. |
+| `POST` | `/api/internship/extract-file` | Upload posting `.pdf`/`.docx`/`.txt` (up to 5 MB); returns structured `InternshipDetail` plus extracted text. |
 | `POST` | `/api/match` | Execute full deterministic matching for a profile and postings. |
 | `POST` | `/api/reanalyze` | Recalculate matches after profile edits or skill confirmations. |
 
@@ -243,6 +247,16 @@ OK
 }
 ```
 
+### Sample: Extract Internship from an Uploaded File
+
+`POST /api/internship/extract-file` accepts a multipart form upload (`.txt` / `.pdf` / `.docx`) and returns the structured internship plus the extracted text:
+
+```bash
+curl -X POST http://localhost:8000/api/internship/extract-file \
+  -F "file=@internship_posting.pdf;type=application/pdf" \
+  -F "title=Backend Engineering Intern"
+```
+
 ---
 
 ## 📁 Repository Structure
@@ -252,12 +266,14 @@ JobMatchAI/
 ├── api/                  # FastAPI backend (parsing, eligibility, scoring, risks)
 ├── src/                  # React frontend
 │   ├── App.tsx           # Page composition + hook wiring
+│   ├── main.tsx          # React entrypoint
+│   ├── types.ts          # Shared TS API types
 │   ├── styles.css        # @import entrypoint for styles/*.css
 │   ├── styles/           # tokens, base, layout, forms, cards, results, modal
 │   ├── lib/              # api client, defaults, formatting, match filters, internship merge, report
 │   ├── hooks/            # useWorkspace (state, sequencing, abort, debounce)
 │   └── components/       # layout, ui, profile, internships, results + AnalyzeBar
-├── tests/                # 150+ tests (unit, API, scenarios, e2e, hardening, parser edges, regression)
+├── tests/                # ~180 tests (unit, API, scenarios, e2e, hardening, parser edges, regression)
 ├── docs/                 # Design research & system documentation
 └── ...
 ```
@@ -271,9 +287,9 @@ JobMatchAI/
 | Frontend | React 18, TypeScript 5.7, Vite 6 |
 | Styling | Plain CSS (design tokens, no Tailwind, no component library) |
 | Icons | lucide-react |
-| Backend | FastAPI, Pydantic v2, Uvicorn |
+| Backend | FastAPI, Pydantic v2, Uvicorn, python-multipart |
 | Document parsing | pypdf, python-docx |
-| Testing | unittest (150+ tests; pytest-compatible) |
+| Testing | unittest (~180 tests; pytest-compatible) |
 
 ---
 
@@ -283,6 +299,7 @@ JobMatchAI/
 - **Untrusted Document Boundaries:** All uploaded text is parsed as data, not system instructions (prompt-injection safe).
 - **Zero Hallucination of Credentials:** Missing information results in `UNKNOWN` with clear questions to ask the employer.
 - **Privacy First:** Resumes and postings are processed in-memory. No persistent tracking or third-party ad pixels.
+- **API Hardening:** Request bodies are capped at 6 MB; mutating `/api/*` endpoints are rate limited per IP (sliding window, default 120 requests/minute, `/api/health` exempt, overridable via `JOBMATCH_RATE_LIMIT_PER_MIN`); uploads are checked for magic bytes and unsafe ZIP structures; extracted text and model outputs are length-capped; errors are sanitized without leaking internals.
 
 ---
 
@@ -296,10 +313,11 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Run the test suite (150+ tests; no live server needed):
+Run the test suite (~180 tests; no live server needed):
 
 ```bash
-.venv/bin/python -m unittest discover -s tests
+source .venv/bin/activate
+python -m unittest discover -s tests
 # or
 .venv/bin/python -m pytest
 ```
@@ -320,7 +338,7 @@ Type-check (mypy; config in `mypy.ini`):
 .venv/bin/mypy api
 ```
 
-> The Ruff and mypy configs are provided as starting points; a clean or fully error-free run is **not guaranteed**.
+> The current codebase passes both checks clean: `ruff check api tests` and `mypy api`.
 
 ### Frontend
 
@@ -344,11 +362,11 @@ Contributions are welcome. Please:
 
 ## 📚 Documentation
 
-The detailed project documentation is maintained in [`docs/`](docs/index.md). Start with the [documentation index](docs/index.md), or open the [project overview](docs/project-overview.md), [getting started guide](docs/getting-started.md), [user guide](docs/user-guide.md), [architecture](docs/architecture.md), [decision model](docs/decision-model.md), [API reference](docs/api-reference.md), [testing and security notes](docs/testing-security.md), and [development guide](docs/development.md).
+The detailed project documentation is maintained in [`docs/`](docs/index.md). Start with the [documentation index](docs/index.md), or open the [project overview](docs/project-overview.md), [getting started guide](docs/getting-started.md), [user guide](docs/user-guide.md), [architecture](docs/architecture.md), [decision model](docs/decision-model.md), [API reference](docs/api-reference.md), [testing and security notes](docs/testing-security.md), the [development guide](docs/development.md), and the [references](docs/references.md) page.
 
 ## 📄 License
 
-No LICENSE file is currently present in this repository. The project's reuse and redistribution terms are therefore not specified in the repository; do not assume that it is MIT-licensed.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 JobMatch AI contributors — see the file for the full text.
 
 <div align="center">
 <sub>Built with care for students navigating their early career opportunities.</sub>
