@@ -12,7 +12,7 @@ from pypdf.errors import PdfReadError
 
 try:
     from lxml.etree import XMLSyntaxError as _XmlSyntaxError
-except Exception:  # pragma: no cover
+except ImportError:  # pragma: no cover - optional dependency
     _XmlSyntaxError = None
 
 from api.models import (

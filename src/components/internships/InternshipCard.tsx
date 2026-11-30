@@ -65,7 +65,7 @@ export function InternshipCard({
 
   const handleAddCondition = () => {
     const condition: EligibilityCondition = {
-      condition_id: `cond_${crypto.randomUUID?.() ?? Date.now()}`,
+      condition_id: `cond_${crypto.randomUUID()}`,
       condition_type: "degree",
       operator: "==",
       value: "",

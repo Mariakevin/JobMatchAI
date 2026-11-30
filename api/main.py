@@ -153,8 +153,10 @@ def _rate_limit_per_min() -> int:
         return DEFAULT_RATE_LIMIT_PER_MIN
     try:
         return int(raw.strip())
-    except ValueError:
-        return DEFAULT_RATE_LIMIT_PER_MIN
+    except ValueError as error:
+        raise ValueError(
+            f"Invalid {RATE_LIMIT_ENV_VAR} value: {raw.strip()!r}"
+        ) from error
 
 
 @app.middleware("http")
