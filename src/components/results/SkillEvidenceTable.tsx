@@ -102,9 +102,10 @@ export function SkillEvidenceTable({ rows, correcting, onCorrect }: SkillEvidenc
                     Switch to self-reported
                   </button>
                 ) : (
-                  <span className="muted-inline" aria-label="No action needed">
-                    —
-                  </span>
+                  <>
+                    <span className="muted-inline">—</span>
+                    <span className="sr-only">No action needed</span>
+                  </>
                 )}
               </td>
             </tr>

@@ -104,7 +104,7 @@ export function ResultsSection({
         }
       />
 
-      <div className="result-summary" aria-label="Result summary">
+      <div className="result-summary" role="group" aria-label="Result summary">
         <Stat value={counts.all} label="All postings" tone="neutral" icon={<ListChecks size={15} />} />
         <Stat value={counts.eligible} label="Eligible" tone="pass" icon={<CheckCircle2 size={15} />} />
         <Stat

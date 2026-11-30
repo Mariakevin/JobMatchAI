@@ -8,7 +8,7 @@ export function RiskAlerts({ risks }: { risks: RiskIndicator[] }) {
   if (risks.length === 0) return null;
 
   return (
-    <div className="risk-list" aria-label="Listing warnings">
+    <div className="risk-list" role="list" aria-label="Listing warnings">
       {risks.map((risk, index) => {
         const meta = riskSeverityMeta(risk.severity);
         return (

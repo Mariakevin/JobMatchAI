@@ -45,6 +45,7 @@ h5,
 h6 {
   font-weight: 600;
   line-height: var(--lh-snug);
+  text-wrap: balance;
 }
 
 h2 {
