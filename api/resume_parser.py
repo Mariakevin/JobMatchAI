@@ -2,7 +2,7 @@ import re
 from io import BytesIO
 from pathlib import Path
 from typing import Optional
-from zipfile import BadZipFile, LargeZipFile
+from zipfile import BadZipFile, LargeZipFile, ZipFile
 
 from docx import Document
 from docx.opc.exceptions import PackageNotFoundError
@@ -26,12 +26,18 @@ from api.models import (
 from api.taxonomy import (
     SKILL_ALIASES,
     get_degree_level,
+    normalize_degree,
 )
 
 MAX_RESUME_SIZE = 5 * 1024 * 1024
 MAX_TEXT_LENGTH = 60_000
 MAX_PDF_PAGES = 100
 ALLOWED_EXTENSIONS = {".txt", ".pdf", ".docx"}
+# Zip-bomb / safe-archive limits for DOCX uploads.
+MAX_ZIP_UNCOMPRESSED_SIZE = 50 * 1024 * 1024
+MAX_ZIP_ENTRIES = 1000
+PDF_MAGIC = b"%PDF-"
+DOCX_ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06")
 
 SECTION_HEADINGS = {
     "education": (
@@ -89,6 +95,56 @@ NON_ACADEMIC_PERCENTAGE_CONTEXT = re.compile(
 )
 
 
+def _validate_docx_zip_safety(content: bytes) -> None:
+    """Reject zip-bombs and unsafe entry names (HTTP 400)."""
+    try:
+        with ZipFile(BytesIO(content)) as archive:
+            infos = archive.infolist()
+    except BadZipFile as error:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this DOCX file. It may be corrupt.",
+        ) from error
+    except LargeZipFile as error:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this DOCX file. It may be corrupt.",
+        ) from error
+
+    if len(infos) > MAX_ZIP_ENTRIES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"DOCX archive has too many entries (limit {MAX_ZIP_ENTRIES}).",
+        )
+
+    total_uncompressed = 0
+    for info in infos:
+        name = info.filename or ""
+        # Reject absolute paths, parent traversal, and drive-letter paths.
+        normalized = name.replace("\\", "/")
+        segments = [seg for seg in normalized.split("/") if seg not in ("", ".")]
+        if (
+            name.startswith("/")
+            or name.startswith("\\")
+            or normalized.startswith("/")
+            or any(seg == ".." for seg in segments)
+            or (len(name) >= 2 and name[1] == ":")
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="DOCX archive contains unsafe entry paths.",
+            )
+        total_uncompressed += info.file_size
+        if total_uncompressed > MAX_ZIP_UNCOMPRESSED_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "DOCX archive uncompressed size exceeds "
+                    f"{MAX_ZIP_UNCOMPRESSED_SIZE} bytes."
+                ),
+            )
+
+
 def extract_file_text(filename: str, content: bytes) -> str:
     extension = Path(filename).suffix.casefold()
     if extension not in ALLOWED_EXTENSIONS:
@@ -109,6 +165,11 @@ def extract_file_text(filename: str, content: bytes) -> str:
                 detail="Text file must use UTF-8 encoding.",
             ) from error
     elif extension == ".pdf":
+        if not content.startswith(PDF_MAGIC):
+            raise HTTPException(
+                status_code=415,
+                detail="File does not appear to be a PDF (missing %PDF- header).",
+            )
         try:
             reader = PdfReader(BytesIO(content))
             if reader.is_encrypted:
@@ -146,6 +207,12 @@ def extract_file_text(filename: str, content: bytes) -> str:
                 detail="Could not read this PDF file. It may be corrupt or encrypted.",
             ) from error
     elif extension == ".docx":
+        if not content.startswith(DOCX_ZIP_MAGICS):
+            raise HTTPException(
+                status_code=415,
+                detail="File does not appear to be a DOCX (missing ZIP signature).",
+            )
+        _validate_docx_zip_safety(content)
         try:
             document = Document(BytesIO(content))
             paragraphs = []
@@ -242,11 +309,28 @@ def parse_education_details(text: str, edu_section: str) -> list[EducationItem]:
         ("Diploma", r"\b(?:Diploma)\b"),
     ]
 
-    found_degree = ""
+    # Collect ALL distinct degrees, preserving source order and deduping canonical.
+    scan_text = text
+    if edu_section.strip():
+        if not text.strip():
+            scan_text = edu_section
+        elif edu_section not in text:
+            scan_text = edu_section + "\n" + text
+
+    degree_matches: list[tuple[int, str]] = []
     for canonical, pattern in degrees:
-        if re.search(pattern, combined, re.IGNORECASE):
-            found_degree = canonical
-            break
+        for match in re.finditer(pattern, scan_text, re.IGNORECASE):
+            degree_matches.append((match.start(), canonical))
+    degree_matches.sort(key=lambda item: item[0])
+
+    ordered_degrees: list[str] = []
+    seen_degrees: set[str] = set()
+    for _, canonical in degree_matches:
+        canonical_key = normalize_degree(canonical)
+        if canonical_key in seen_degrees:
+            continue
+        seen_degrees.add(canonical_key)
+        ordered_degrees.append(canonical)
 
     # Discipline
     disciplines = [
@@ -277,29 +361,27 @@ def parse_education_details(text: str, edu_section: str) -> list[EducationItem]:
     # CGPA / Marks
     # Look for patterns like "CGPA: 8.5/10", "GPA: 3.8", "85%", etc.
     cgpa_val: Optional[float] = None
-    cgpa_scale: float = 4.0
+    cgpa_scale: Optional[float] = None
     cgpa_match = re.search(
-        r"\b(?:cgpa|gpa|marks|aggregate)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/\s*([0-9]+(?:\.[0-9]+)?))?",
+        r"\b(?:cgpa|gpa|marks|aggregate)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?)\s*"
+        r"(?:(?:/\s*([0-9]+(?:\.[0-9]+)?))|(%))?",
         combined,
         re.IGNORECASE,
     )
     if cgpa_match:
         val = float(cgpa_match.group(1))
         scale_grp = cgpa_match.group(2)
+        percent_grp = cgpa_match.group(3)
+        cgpa_val = val
         if scale_grp:
-            scale = float(scale_grp)
-            cgpa_val = val
-            cgpa_scale = scale
+            cgpa_scale = float(scale_grp)
+        elif percent_grp:
+            cgpa_scale = 100.0
         else:
-            if val <= 4.0:
-                cgpa_val = val
-                cgpa_scale = 4.0
-            elif val <= 10.0:
-                cgpa_val = val
-                cgpa_scale = 10.0
-            else:
-                cgpa_val = val
-                cgpa_scale = 100.0
+            # A bare figure ("CGPA: 8.5") does not reveal the grading scale.
+            # Never infer it from magnitude; the eligibility engine will ask
+            # for manual confirmation instead of guessing.
+            cgpa_scale = None
     else:
         # Check percentage only in an academic context so "100% remote" is not a CGPA.
         pct_match = ACADEMIC_PERCENTAGE_PATTERN.search(combined)
@@ -309,7 +391,7 @@ def parse_education_details(text: str, edu_section: str) -> list[EducationItem]:
                 cgpa_val = float(pct_match.group(1) or pct_match.group(2))
                 cgpa_scale = 100.0
     # Restore support for a bare percentage adjacent to a degree, e.g. "B.Tech (85%)".
-    if cgpa_val is None and found_degree:
+    if cgpa_val is None and ordered_degrees:
         bare = re.search(r"\b([0-9]{2,3}(?:\.[0-9]+)?)\s*%", combined)
         if bare:
             window = combined[max(0, bare.start() - 25) : bare.end() + 25]
@@ -358,13 +440,21 @@ def parse_education_details(text: str, edu_section: str) -> list[EducationItem]:
     elif positive_enrolment:
         enrolment = "enrolled"
 
-    if found_degree or found_discipline or cgpa_val is not None:
+    # One EducationItem per distinct degree (source order, canonical-deduped),
+    # sharing discipline/CGPA/semester/year/graduation/enrolment. If no degree
+    # is found but discipline or CGPA is, keep a single item.
+    if ordered_degrees:
+        found_degrees: list[str] = ordered_degrees
+    elif found_discipline or cgpa_val is not None:
+        found_degrees = [""]
+    else:
+        found_degrees = []
+
+    for degree in found_degrees:
         items.append(
             EducationItem(
-                level=get_degree_level(found_degree)
-                if found_degree
-                else "undergraduate",
-                degree=found_degree,
+                level=get_degree_level(degree) if degree else "undergraduate",
+                degree=degree,
                 discipline=found_discipline,
                 institution="",
                 current_year=cur_year,

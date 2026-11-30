@@ -249,6 +249,10 @@
   letter-spacing: 0.08em;
 }
 
+.conditions-panel__actions {
+  margin-top: var(--s-2);
+}
+
 .condition-ledger {
   border: 1px solid var(--rule);
   background: var(--surface);
@@ -574,4 +578,50 @@
   .role-card__head {
     padding-inline: var(--s-3);
   }
+}
+
+
+/* ---------- Editable conditions ---------- */
+.condition-row--editable {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+}
+
+.condition-row--editable .field {
+  margin: 0;
+}
+
+.condition-row__mandatory {
+  padding-top: 2px;
+}
+
+.skills-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.skill-inline-list--editable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.skill-inline-list--editable li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.skill-add {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.skill-add .input {
+  max-width: 220px;
 }

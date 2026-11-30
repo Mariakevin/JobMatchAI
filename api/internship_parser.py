@@ -194,6 +194,165 @@ EXCLUDED_STIPEND_CONTEXT = re.compile(
 )
 
 
+# ---------------------------------------------------------------------------
+# Stipend extraction
+# ---------------------------------------------------------------------------
+
+# Currency markers before or after an amount.
+CURRENCY_TOKEN = r"(?:\$|₹|€|£|\b(?:usd|inr|eur|gbp|rs\.?|rupees?|pounds?)\b)"
+CURRENCY_POST_TOKEN = r"(?:\b(?:usd|inr|eur|gbp|rs\.?|rupees?|pounds?)\b)"
+NUMBER_TOKEN = r"[0-9][0-9,]*(?:\.[0-9]+)?"
+RANGE_SEPARATOR = r"(?:-|\u2013|\u2014|\bto\b|\bthrough\b)"
+
+# A numeric range within a clause (one figure, lower bound returned later).
+RANGE_PATTERN = re.compile(
+    r"(?P<cur_pre1>" + CURRENCY_TOKEN + r")?\s*"
+    r"(?P<num1>" + NUMBER_TOKEN + r")(?P<k1>[kK])?"
+    r"\s*" + RANGE_SEPARATOR + r"\s*"
+    r"(?P<cur_pre2>" + CURRENCY_TOKEN + r")?\s*"
+    r"(?P<num2>" + NUMBER_TOKEN + r")(?P<k2>[kK])?"
+    r"\s*(?P<cur_post>" + CURRENCY_POST_TOKEN + r")?",
+    re.IGNORECASE,
+)
+
+# A single amount occurrence with optional currency markers.
+AMOUNT_PATTERN = re.compile(
+    r"(?P<cur_pre>" + CURRENCY_TOKEN + r")?\s*"
+    r"(?P<num>" + NUMBER_TOKEN + r")(?P<k>[kK])?"
+    r"\s*(?P<cur_post>" + CURRENCY_POST_TOKEN + r")?",
+    re.IGNORECASE,
+)
+
+# The clause must name the figure as stipend/salary/pay for a bare amount.
+STIPEND_NAMING_PATTERN = re.compile(r"(?i)\b(?:stipend|salary|pay)\b")
+
+# Period evidence (per month / monthly / weekly / etc.).
+PERIOD_HOUR_RE = re.compile(
+    r"(?i)(?:per|/|-)\s*(?:hour|hr)\b|\bhourly\b|\bper\s+hour\b"
+)
+PERIOD_WEEK_RE = re.compile(
+    r"(?i)(?:per|/|-)\s*(?:week|wk)\b|\bweekly\b|\bper\s+week\b|\b(?:a|each)\s+week\b"
+)
+PERIOD_YEAR_RE = re.compile(
+    r"(?i)(?:per|/|-)\s*(?:year|yr)\b|\byearly\b|\bannually\b|\bper\s+year\b|\b(?:a|each)\s+year\b"
+)
+PERIOD_TOTAL_RE = re.compile(
+    r"(?i)(?:per|/|-)\s*(?:total|lump)\b|\btotal\b|\blump\s+sum\b"
+)
+PERIOD_MONTH_RE = re.compile(
+    r"(?i)(?:per|/|-)\s*(?:month|mo)\b|\bmonthly\b|\bper\s+month\b|\b(?:a|each)\s+month\b"
+)
+
+YEAR_RANGE_MIN = 1900
+YEAR_RANGE_MAX = 2100
+
+
+# Sentence boundaries; a period inside a number (decimal) is not a boundary.
+def _split_clauses(text: str) -> list[str]:
+    clauses: list[str] = []
+    start = 0
+    n = len(text)
+    for i, ch in enumerate(text):
+        if ch in ";!?\n":
+            clauses.append(text[start:i])
+            start = i + 1
+        elif ch == ".":
+            prev_digit = i > 0 and text[i - 1].isdigit()
+            next_digit = i + 1 < n and text[i + 1].isdigit()
+            if prev_digit and next_digit:
+                continue
+            clauses.append(text[start:i])
+            start = i + 1
+    clauses.append(text[start:])
+    return [c for c in clauses if c.strip()]
+
+
+def _parse_amount(raw: str, k_suffix: Optional[str]) -> Optional[float]:
+    cleaned = (raw or "").replace(",", "").strip()
+    if not cleaned:
+        return None
+    try:
+        value = float(cleaned)
+    except ValueError:
+        return None
+    if k_suffix:
+        value *= 1000.0
+    return value
+
+
+def _is_year_number(value: float, raw: str) -> bool:
+    """True when a bare number is really a year (1900-2100)."""
+    if "." in raw or "," in raw:
+        return False
+    return YEAR_RANGE_MIN <= value <= YEAR_RANGE_MAX and float(int(value)) == value
+
+
+def _norm_period(p_raw: Optional[str]) -> str:
+    p_raw = (p_raw or "").lower()
+    if "hr" in p_raw or "hour" in p_raw:
+        return "hourly"
+    if "wk" in p_raw or "week" in p_raw:
+        return "weekly"
+    if "yr" in p_raw or "year" in p_raw or "annual" in p_raw:
+        return "yearly"
+    if "total" in p_raw or "lump" in p_raw:
+        return "total"
+    return "monthly"
+
+
+def _detect_period(clause: str) -> Optional[str]:
+    """Return detected period keyword in clause, or None."""
+    if PERIOD_HOUR_RE.search(clause):
+        return "hourly"
+    if PERIOD_WEEK_RE.search(clause):
+        return "weekly"
+    if PERIOD_YEAR_RE.search(clause):
+        return "yearly"
+    if PERIOD_TOTAL_RE.search(clause):
+        return "total"
+    if PERIOD_MONTH_RE.search(clause):
+        return "monthly"
+    return None
+
+
+def _period_for_match(clause: str, end_pos: int) -> str:
+    """Period attached to a match, else clause-level period, else monthly."""
+    rest = clause[end_pos : end_pos + 32]
+    attached = re.match(
+        r"\s*(?:(?:per|/|-)\s*(?P<p1>month|mo|week|wk|hour|hr|year|yr|total|lump\s+sum)\b"
+        r"|\b(?P<p2>monthly|weekly|hourly|yearly|annually)\b)",
+        rest,
+        re.IGNORECASE,
+    )
+    if attached:
+        return _norm_period(attached.group("p1") or attached.group("p2"))
+    detected = _detect_period(clause)
+    if detected:
+        return detected
+    return "monthly"
+
+
+def _period_evidence(clause: str, end_pos: int) -> bool:
+    rest = clause[end_pos : end_pos + 32]
+    if re.match(
+        r"\s*(?:(?:per|/|-)\s*(?:month|mo|week|wk|hour|hr|year|yr|total|lump\s+sum)\b"
+        r"|\b(?:monthly|weekly|hourly|yearly|annually)\b)",
+        rest,
+        re.IGNORECASE,
+    ):
+        return True
+    return _detect_period(clause) is not None
+
+
+def _currency_token(token: Optional[str]) -> Optional[str]:
+    if token is None:
+        return None
+    cleaned = token.strip()
+    if not cleaned:
+        return None
+    return cleaned
+
+
 def extract_stipend_and_compensation(
     text: str,
 ) -> tuple[Optional[float], str, str, bool, bool, list[str]]:
@@ -207,63 +366,94 @@ def extract_stipend_and_compensation(
         )
     )
 
-    money_matches = list(MONEY_PATTERN.finditer(text))
-
     amount: Optional[float] = None
     currency = "USD"
     period = "monthly"
     disclosed = False
     amounts_found: list[tuple[float, str]] = []
 
-    for m in money_matches:
-        cur1 = m.group("cur1")
-        amt1 = m.group("amt1")
-        amt2 = m.group("amt2")
-        cur2 = m.group("cur2")
-        prd = m.group("period") or m.group("period_bare")
-        amt_str = (amt1 or amt2 or "").replace(",", "")
-        if not amt_str:
-            continue
-        try:
-            val = float(amt_str)
-        except ValueError:
-            continue
-
+    def record(val: float, cur: str, p: str, prefix: str) -> None:
+        nonlocal amount, currency, period, disclosed
         # Fee/deposit/training amounts are costs, never stipends. Restrict the
-        # exclusion check to the current clause so a nearby fee does not mask a
-        # legitimate stipend in the next sentence.
-        prefix = text[max(0, m.start() - 40) : m.start()]
-        clause_start = max(prefix.rfind("."), prefix.rfind(";"), prefix.rfind("\\n"))
-        if clause_start >= 0:
-            prefix = prefix[clause_start + 1 :]
+        # exclusion check to the current clause prefix.
         if EXCLUDED_STIPEND_CONTEXT.search(prefix):
-            continue
-
-        if not (cur1 or cur2):
-            # A bare number is ambiguous; only 1900-2100 could be a year and is
-            # never treated as a stipend amount.
-            continue
-
-        cur = normalize_currency(cur1 or cur2 or "USD")
-
-        p_raw = (prd or "month").lower()
-        if "hr" in p_raw or "hour" in p_raw:
-            p = "hourly"
-        elif "wk" in p_raw or "week" in p_raw:
-            p = "weekly"
-        elif "yr" in p_raw or "year" in p_raw:
-            p = "yearly"
-        elif "total" in p_raw or "lump" in p_raw:
-            p = "total"
-        else:
-            p = "monthly"
-
-        amounts_found.append((val, f"{cur} {val} / {p}"))
+            return
+        key = f"{cur} {val} / {p}"
+        amounts_found.append((val, key))
         if amount is None:
             amount = val
             currency = cur
             period = p
             disclosed = True
+
+    for clause in _split_clauses(text):
+        clause_has_stipend_naming = bool(STIPEND_NAMING_PATTERN.search(clause))
+
+        # 1. Ranges within a clause are a single figure (lower bound).
+        range_spans: list[tuple[int, int]] = []
+        for m in RANGE_PATTERN.finditer(clause):
+            num1_raw = m.group("num1")
+            num2_raw = m.group("num2")
+            v1 = _parse_amount(num1_raw, m.group("k1"))
+            v2 = _parse_amount(num2_raw, m.group("k2"))
+            range_spans.append((m.start(), m.end()))
+            if v1 is None or v2 is None:
+                continue
+            cur_token = (
+                _currency_token(m.group("cur_pre1"))
+                or _currency_token(m.group("cur_pre2"))
+                or _currency_token(m.group("cur_post"))
+            )
+            has_currency = cur_token is not None
+            prefix = clause[: m.start()]
+            if EXCLUDED_STIPEND_CONTEXT.search(prefix):
+                continue
+            # Bare ranges need stipend naming + period, and no year endpoints.
+            if not has_currency:
+                if not clause_has_stipend_naming:
+                    continue
+                if _is_year_number(v1, num1_raw) or _is_year_number(v2, num2_raw):
+                    continue
+                if not _period_evidence(clause, m.end()):
+                    continue
+            cur = normalize_currency(cur_token or "USD")
+            p = _period_for_match(clause, m.end())
+            lower_bound = min(v1, v2)
+            record(lower_bound, cur, p, prefix)
+
+        def inside_range(start: int, end: int) -> bool:
+            return any(
+                s <= start < e or s < end <= e or (s >= start and e <= end)
+                for s, e in range_spans
+            )
+
+        # 2. Single amounts (skipping those inside a detected range).
+        for m in AMOUNT_PATTERN.finditer(clause):
+            if inside_range(m.start(), m.end()):
+                continue
+            num_raw = m.group("num")
+            val = _parse_amount(num_raw, m.group("k"))
+            if val is None:
+                continue
+            cur_token = _currency_token(m.group("cur_pre")) or _currency_token(
+                m.group("cur_post")
+            )
+            has_currency = cur_token is not None
+            prefix = clause[: m.start()]
+            if EXCLUDED_STIPEND_CONTEXT.search(prefix):
+                continue
+            if not has_currency:
+                # Bare number: only accept in a stipend/salary/pay clause WITH a
+                # period, and never treat years (1900-2100) as amounts.
+                if not clause_has_stipend_naming:
+                    continue
+                if _is_year_number(val, num_raw):
+                    continue
+                if not _period_evidence(clause, m.end()):
+                    continue
+            cur = normalize_currency(cur_token or "USD")
+            p = _period_for_match(clause, m.end())
+            record(val, cur, p, prefix)
 
     if is_unpaid and amount is not None and amount > 0:
         contradictions.append(
@@ -282,6 +472,57 @@ def extract_stipend_and_compensation(
     return amount, currency, period, disclosed, is_unpaid, contradictions
 
 
+# A months/weeks figure is only the internship's duration when the local
+# context is actually about the engagement. These patterns deliberately exclude
+# figures that describe experience, notice periods, probation, or contracts.
+_DURATION_CONTEXT_PATTERN = re.compile(
+    r"\b(?:internships?|interns?|duration|tenure|programme|program|engagement)\b",
+    re.IGNORECASE,
+)
+_DURATION_EXCLUSION_PATTERN = re.compile(
+    r"\b(?:experiences?|notice|probation(?:ary)?|contracts?|contractual)\b",
+    re.IGNORECASE,
+)
+_DURATION_SENTENCE_BOUNDARY = re.compile(r"[.!?;]+|\n+")
+
+
+def _duration_sentence_bounds(text: str, position: int) -> tuple[int, int]:
+    """Return the start/end offsets of the sentence containing `position`."""
+    start = 0
+    for boundary in _DURATION_SENTENCE_BOUNDARY.finditer(text):
+        if boundary.end() <= position:
+            start = boundary.end()
+            continue
+        if boundary.start() >= position:
+            return start, boundary.end()
+        return start, boundary.end()
+    return start, len(text)
+
+
+def _duration_context_is_relevant(
+    text: str, sentence_start: int, sentence_end: int, match: "re.Match[str]"
+) -> bool:
+    """True when a duration match describes the internship, not something else."""
+    sentence = text[sentence_start:sentence_end]
+    local_start = match.start() - sentence_start
+    local_end = match.end() - sentence_start
+
+    # Nearby words on either side decide whether this figure belongs to an
+    # experience/notice/probation/contract clause. Exclusion wins over the
+    # broader context check.
+    before_words = re.findall(
+        r"[A-Za-z]+", sentence[max(0, local_start - 40) : local_start]
+    )[-3:]
+    after_words = re.findall(r"[A-Za-z]+", sentence[local_end : local_end + 40])[:3]
+    if _DURATION_EXCLUSION_PATTERN.search(" ".join(before_words + after_words)):
+        return False
+
+    context_window = text[
+        max(sentence_start, match.start() - 100) : min(sentence_end, match.end() + 100)
+    ]
+    return bool(_DURATION_CONTEXT_PATTERN.search(context_window))
+
+
 def extract_duration_and_hours(
     text: str,
 ) -> tuple[Optional[int], Optional[int], list[str]]:
@@ -289,7 +530,8 @@ def extract_duration_and_hours(
 
     duration_matches = list(
         re.finditer(
-            r"\b([0-9]+)\s*(?:-|to)?\s*([0-9]+)?\s*(month|months|mo|weeks|wks)\b",
+            r"\b([0-9]+)\s*(?:-|\u2013|\u2014|to)?\s*([0-9]+)?\s*"
+            r"(month|months|mo|weeks|wks)\b",
             text,
             re.IGNORECASE,
         )
@@ -298,9 +540,20 @@ def extract_duration_and_hours(
     durations_found: list[int] = []
 
     for m in duration_matches:
+        sentence_start, sentence_end = _duration_sentence_bounds(text, m.start())
+        if not _duration_context_is_relevant(text, sentence_start, sentence_end, m):
+            continue
+
         d1, d2, unit = m.groups()
-        val = int(d1)
-        if "week" in unit.lower():
+        first = int(d1)
+        second = int(d2) if d2 else None
+        is_week = "week" in unit.lower() or "wk" in unit.lower()
+        # A range ("2-3 months") is one figure: represent as the UPPER bound,
+        # never silently pick only the lower, and don't flag range endpoints as
+        # inconsistent. Week->month conversion is preserved.
+        endpoint = second if second is not None else first
+        val = endpoint
+        if is_week:
             val = max(1, round(val / 4.0))
         durations_found.append(val)
         if duration_months is None:
@@ -322,6 +575,54 @@ def extract_duration_and_hours(
         weekly_hours = int(hours_match.group(2) or hours_match.group(1))
 
     return duration_months, weekly_hours, contradictions
+
+
+KEYWORD_MARKS_PATTERN = re.compile(
+    r"\b(?:minimum\s+)?(?:cgpa|gpa|aggregate|marks|percentage)\s*"
+    r"(?:of|:|>=|at least)?\s*"
+    r"(?P<value>[0-9]+(?:\.[0-9]+)?)\s*"
+    r"(?:(?:/\s*(?P<scale>[0-9]+(?:\.[0-9]+)?))|(?P<pct>%))?",
+    re.IGNORECASE,
+)
+BARE_PERCENT_MARKS_PATTERN = re.compile(
+    r"\bminimum\s+(?P<value>[0-9]+(?:\.[0-9]+)?)\s*%",
+    re.IGNORECASE,
+)
+
+
+def _extract_marks_condition(text: str) -> Optional[tuple[float, Optional[float], str]]:
+    """
+    Returns (min_value, scale, original_text) for a marks/CGPA requirement.
+
+    An explicit scale is used only when stated: ``X/Y`` (e.g. 3.5/4, 8.5/10) or
+    ``X%`` (scale 100). With no explicit scale, a value <= 4.0 is ambiguous and
+    yields scale=None (never inferred as 4.0); values > 4.0 and <= 10.0 infer
+    10.0; values > 10 infer 100.
+    """
+    match = KEYWORD_MARKS_PATTERN.search(text)
+    if match is not None:
+        scale_grp = match.group("scale")
+        explicit_percent = match.group("pct") is not None
+    else:
+        match = BARE_PERCENT_MARKS_PATTERN.search(text)
+        if match is None:
+            return None
+        scale_grp = None
+        explicit_percent = True
+
+    value = float(match.group("value"))
+    if scale_grp is not None:
+        scale: Optional[float] = float(scale_grp)
+    elif explicit_percent:
+        scale = 100.0
+    elif value <= 4.0:
+        scale = None
+    elif value <= 10.0:
+        scale = 10.0
+    else:
+        scale = 100.0
+
+    return value, scale, match.group(0)
 
 
 def extract_formal_eligibility_conditions(text: str) -> list[EligibilityCondition]:
@@ -508,28 +809,18 @@ def extract_formal_eligibility_conditions(text: str) -> list[EligibilityConditio
             )
 
     # 5. Marks / CGPA conditions
-    marks_match = re.search(
-        r"\b(?:minimum\s+)?(?:cgpa|gpa|aggregate|marks|percentage)\s*(?:of|:|>=|at least)?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/\s*([0-9]+(?:\.[0-9]+)?)|%)?",
-        text,
-        re.IGNORECASE,
-    )
-    if marks_match:
-        val = float(marks_match.group(1))
-        scale_grp = marks_match.group(2)
-        scale = (
-            float(scale_grp)
-            if scale_grp
-            else (4.0 if val <= 4.0 else (10.0 if val <= 10.0 else 100.0))
-        )
+    marks_condition = _extract_marks_condition(text)
+    if marks_condition is not None:
+        min_value, scale, original_text = marks_condition
         conditions.append(
             EligibilityCondition(
                 condition_id=f"cond_{len(conditions) + 1}",
                 condition_type="marks",
                 operator=">=",
-                value={"min_value": val, "scale": scale},
+                value={"min_value": min_value, "scale": scale},
                 logic_group="marks_req",
                 is_mandatory=True,
-                original_text=marks_match.group(0),
+                original_text=original_text,
                 source_reference="Academic marks requirement",
                 extraction_confidence=1.0,
             )
@@ -672,6 +963,15 @@ TRAINING_KEYWORD_PATTERN = re.compile(
     r"(?i)\b(?:paid\s+training|training\s+fee|must\s+purchase\s+training|"
     r"training\s+charges)\b"
 )
+GUARANTEE_BLOCK_PATTERN = re.compile(
+    r"([^.!?\n]*?\b(?:100%\s+guaranteed|guaranteed\s+selection|guaranteed\s+job|"
+    r"direct\s+selection\s+without\s+interview)\b[^.!?\n]*)",
+    re.IGNORECASE,
+)
+GUARANTEE_KEYWORD_PATTERN = re.compile(
+    r"(?i)\b(?:100%\s+guaranteed|guaranteed\s+selection|guaranteed\s+job|"
+    r"direct\s+selection\s+without\s+interview)\b"
+)
 
 
 def _is_negated_before(text: str, position: int) -> bool:
@@ -741,19 +1041,17 @@ def analyze_listing_risks(text: str) -> list[RiskIndicator]:
             )
         )
 
-    # 4. Guaranteed selection / 100% job placement claims
-    guarantee_match = re.search(
-        r"([^.!?\n]*?\b(?:100%\s+guaranteed|guaranteed\s+selection|guaranteed\s+job|direct\s+selection\s+without\s+interview)\b[^.!?\n]*)",
-        text,
-        re.IGNORECASE,
+    # 4. Guaranteed selection / 100% job placement claims (negation-aware)
+    guarantee_excerpt = _first_active_excerpt(
+        GUARANTEE_BLOCK_PATTERN, GUARANTEE_KEYWORD_PATTERN, text
     )
-    if guarantee_match:
+    if guarantee_excerpt:
         indicators.append(
             RiskIndicator(
                 category="guaranteed_job",
                 severity="review_carefully",
                 title="Unconditional selection claim",
-                excerpt=guarantee_match.group(1).strip(),
+                excerpt=guarantee_excerpt,
                 explanation="Claims of guaranteed job placement or selection without evaluation can be unrealistic marketing claims.",
             )
         )

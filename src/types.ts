@@ -26,7 +26,7 @@ export type StudentPreferences = {
   minimum_stipend?: number | null;
   stipend_currency: string;
   stipend_period: string;
-  unpaid_acceptable: boolean;
+  unpaid_acceptable: boolean | null;
 };
 
 export type EducationItem = {
@@ -39,7 +39,7 @@ export type EducationItem = {
   enrolment_status: string;
   graduation_date?: string | null;
   cgpa?: number | null;
-  cgpa_scale: number;
+  cgpa_scale: number | null;
 };
 
 export type SkillProvenance = {
@@ -81,7 +81,7 @@ export type EligibilityCondition = {
   condition_id: string;
   condition_type: string;
   operator: string;
-  value: any;
+  value: unknown;
   logic_group: string;
   is_mandatory: boolean;
   original_text: string;

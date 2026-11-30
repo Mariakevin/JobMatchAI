@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Optional
 
 from api.models import (
     ConditionEvaluation,
     ConditionStatus,
+    EducationItem,
     EligibilityCondition,
     EligibilityResult,
     OverallEligibility,
@@ -18,13 +20,20 @@ from api.taxonomy import (
 
 
 def _to_float(value: Any) -> Optional[float]:
-    """Best-effort numeric coercion that never raises."""
+    """Best-effort numeric coercion that never raises.
+
+    Non-finite values (NaN, +/-inf) are rejected: they cannot be compared
+    meaningfully and would otherwise produce false PASS/FAIL results.
+    """
     if isinstance(value, bool):
         return None
     try:
-        return float(value)
-    except (TypeError, ValueError):
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
         return None
+    if not math.isfinite(number):
+        return None
+    return number
 
 
 def _to_int(value: Any) -> Optional[int]:
@@ -38,14 +47,59 @@ def _to_int(value: Any) -> Optional[int]:
         return None
 
 
+# Condition types evaluated against each education entry; results are combined
+# (any PASS wins, else any UNKNOWN, else FAIL) across all entries.
+_EDUCATION_CONDITION_TYPES = frozenset(
+    {
+        "degree",
+        "level",
+        "discipline",
+        "marks",
+        "graduation_date",
+        "year",
+        "semester",
+        "enrolment",
+    }
+)
+
+
 def evaluate_single_condition(
     condition: EligibilityCondition, profile: StudentProfile
 ) -> ConditionEvaluation:
     c_type = condition.condition_type.casefold()
+    if c_type not in _EDUCATION_CONDITION_TYPES:
+        return _evaluate_condition_against_education(condition, None)
+
+    education_entries: list[Optional[EducationItem]] = list(profile.education) or [None]
+    per_entry = [
+        _evaluate_condition_against_education(condition, entry)
+        for entry in education_entries
+    ]
+    return _combine_per_education_evaluations(per_entry)
+
+
+def _combine_per_education_evaluations(
+    evaluations: list[ConditionEvaluation],
+) -> ConditionEvaluation:
+    """Combine per-entry results: any PASS wins, else any UNKNOWN, else FAIL."""
+    for evaluation in evaluations:
+        if evaluation.status == ConditionStatus.PASS:
+            return evaluation
+    for evaluation in evaluations:
+        if evaluation.status == ConditionStatus.UNKNOWN:
+            return evaluation
+    for evaluation in evaluations:
+        if evaluation.status == ConditionStatus.FAIL:
+            return evaluation
+    return evaluations[0]
+
+
+def _evaluate_condition_against_education(
+    condition: EligibilityCondition, edu: Optional[EducationItem]
+) -> ConditionEvaluation:
+    c_type = condition.condition_type.casefold()
     op = condition.operator
     expected = condition.value
-
-    edu = profile.education[0] if profile.education else None
 
     if c_type == "degree":
         if not edu or not edu.degree:
@@ -281,30 +335,108 @@ def evaluate_single_condition(
                 logic_group=condition.logic_group,
             )
 
-        c_scale = edu.cgpa_scale
-        if not c_scale or c_scale <= 0 or edu.cgpa > c_scale:
-            c_scale = 4.0 if edu.cgpa <= 4.0 else (10.0 if edu.cgpa <= 10.0 else 100.0)
-        c_pct = (edu.cgpa / c_scale) * 100.0
+        candidate_cgpa = _to_float(edu.cgpa)
+        if candidate_cgpa is None:
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=None,
+                reason="Candidate CGPA could not be interpreted reliably; manual confirmation needed.",
+                logic_group=condition.logic_group,
+            )
+
+        c_scale = _to_float(edu.cgpa_scale)
+        if c_scale is None:
+            missing_scale = edu.cgpa_scale is None
+            reason = (
+                "Candidate grading scale is not reported; manual confirmation needed."
+                if missing_scale
+                else "Candidate grading scale could not be interpreted reliably; manual confirmation needed."
+            )
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=f"{candidate_cgpa}",
+                reason=reason,
+                logic_group=condition.logic_group,
+            )
+        if c_scale <= 0:
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=f"{candidate_cgpa}",
+                reason="Candidate grading scale is invalid (must be positive); manual confirmation needed.",
+                logic_group=condition.logic_group,
+            )
+        c_pct = (candidate_cgpa / c_scale) * 100.0
 
         if isinstance(expected, dict):
             req_min = _to_float(expected.get("min_value"))
-            req_scale = _to_float(expected.get("scale"))
-            if req_scale is None and req_min is not None:
-                req_scale = (
-                    4.0 if req_min <= 4.0 else (10.0 if req_min <= 10.0 else 100.0)
-                )
-            if req_scale is None:
-                req_scale = 4.0
+            raw_req_scale = expected.get("scale")
+            req_scale = _to_float(raw_req_scale)
+            scale_reported = raw_req_scale is not None
         else:
             req_min = _to_float(expected)
-            if req_min is None:
-                req_scale = None
-            else:
-                req_scale = (
-                    4.0 if req_min <= 4.0 else (10.0 if req_min <= 10.0 else 100.0)
-                )
+            req_scale = None
+            scale_reported = False
 
-        if req_min is None or req_scale is None or req_scale <= 0:
+        if req_min is None:
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=None,
+                reason="Marks requirement could not be interpreted reliably; manual confirmation needed.",
+                logic_group=condition.logic_group,
+            )
+
+        if scale_reported and req_scale is None:
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=f"{candidate_cgpa}/{c_scale}",
+                reason="Required grading scale could not be interpreted reliably; manual confirmation needed.",
+                logic_group=condition.logic_group,
+            )
+
+        if req_scale is None:
+            # Grading scale omitted in the listing; never infer it silently.
+            return ConditionEvaluation(
+                condition_id=condition.condition_id,
+                condition_type=c_type,
+                is_mandatory=condition.is_mandatory,
+                status=ConditionStatus.UNKNOWN,
+                original_text=condition.original_text,
+                expected=expected,
+                actual=f"{edu.cgpa}/{c_scale}",
+                reason=(
+                    "Grading scale omitted in listing (no explicit scale such as "
+                    "/4, /10, /100, or %); cannot verify marks requirement "
+                    f"({req_min}); manual confirmation needed."
+                ),
+                logic_group=condition.logic_group,
+            )
+
+        if req_scale <= 0:
             return ConditionEvaluation(
                 condition_id=condition.condition_id,
                 condition_type=c_type,

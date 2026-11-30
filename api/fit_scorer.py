@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import calendar
+import math
+import re
 from typing import Optional
 
 from api.models import (
@@ -35,21 +38,92 @@ RELEVANT_DISCIPLINES = {
 def _to_monthly(
     amount: float, period: str, duration_months: Optional[int]
 ) -> Optional[float]:
-    """Normalize a stipend to a monthly amount, or None when not convertible."""
+    """Normalize a stipend to a monthly amount, or None when not convertible.
+
+    Non-finite inputs (NaN, +/-inf) and results are rejected so they cannot
+    leak into comparisons as arbitrary true/false outcomes.
+    """
+    if isinstance(amount, bool):
+        return None
+    try:
+        value = float(amount)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(value):
+        return None
+
     normalized = (period or "monthly").casefold()
     if normalized == "monthly":
-        return amount
-    if normalized == "hourly":
-        return amount * HOURS_PER_MONTH
-    if normalized == "weekly":
-        return amount * WEEKS_PER_MONTH
-    if normalized == "yearly":
-        return amount / 12.0
-    if normalized == "total":
+        result = value
+    elif normalized == "hourly":
+        result = value * HOURS_PER_MONTH
+    elif normalized == "weekly":
+        result = value * WEEKS_PER_MONTH
+    elif normalized == "yearly":
+        result = value / 12.0
+    elif normalized == "total":
         if duration_months and duration_months > 0:
-            return amount / duration_months
+            result = value / duration_months
+        else:
+            return None
+    else:
         return None
-    return None
+    if not math.isfinite(result):
+        return None
+    return result
+
+
+_ISO_DATE_PATTERN = re.compile(r"^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$")
+
+
+def _parse_iso_date(value: Optional[str]) -> Optional[tuple[int, int, int, bool, bool]]:
+    """Parse ISO YYYY, YYYY-MM, or YYYY-MM-DD.
+
+    Returns (year, month, day, has_month, has_day) or None for
+    unknown/invalid values. Missing month/day default to 1.
+    """
+    if not value or not isinstance(value, str):
+        return None
+    match = _ISO_DATE_PATTERN.match(value.strip())
+    if not match:
+        return None
+    year = int(match.group(1))
+    has_month = match.group(2) is not None
+    has_day = match.group(3) is not None
+    month = int(match.group(2) or 1)
+    day = int(match.group(3) or 1)
+    if not (1 <= month <= 12):
+        return None
+    if not (1 <= day <= 31):
+        return None
+    return (year, month, day, has_month, has_day)
+
+
+def _norm_start_date(value: Optional[str]) -> Optional[tuple[int, int, int]]:
+    """Normalize a date to (year, month, day), start-of-period for partials."""
+    parsed = _parse_iso_date(value)
+    if parsed is None:
+        return None
+    year, month, day, _has_month, _has_day = parsed
+    return (year, month, day)
+
+
+def _norm_bound_date(
+    value: Optional[str], latest: bool
+) -> Optional[tuple[int, int, int]]:
+    """Normalize a preference bound; partial dates expand to period start/end."""
+    parsed = _parse_iso_date(value)
+    if parsed is None:
+        return None
+    year, month, day, has_month, has_day = parsed
+    if not latest:
+        return (year, month if has_month else 1, day if has_day else 1)
+    # Latest bound: partial dates include the whole remaining period.
+    if not has_month:
+        return (year, 12, 31)
+    if not has_day:
+        return (year, month, calendar.monthrange(year, month)[1])
+    return (year, month, day)
 
 
 def calculate_practical_fit(
@@ -62,6 +136,7 @@ def calculate_practical_fit(
     is_unpaid: bool = False,
     stipend_currency: str = "USD",
     stipend_period: str = "monthly",
+    internship_start_date: Optional[str] = None,
 ) -> tuple[PracticalFitComparison, Optional[float]]:
     prefs = profile.preferences
     details: list[str] = []
@@ -88,9 +163,9 @@ def calculate_practical_fit(
         and prefs.preferred_locations
         and internship_mode != WorkMode.REMOTE
     ):
-        norm_cand_locs = [l.casefold() for l in prefs.preferred_locations]
+        norm_cand_locs = [loc.casefold() for loc in prefs.preferred_locations]
         if (
-            any(l in internship_location.casefold() for l in norm_cand_locs)
+            any(loc in internship_location.casefold() for loc in norm_cand_locs)
             or prefs.willing_to_relocate
         ):
             loc_match = True
@@ -136,16 +211,19 @@ def calculate_practical_fit(
     # 5. Stipend
     stipend_match: Optional[bool] = None
     if is_unpaid:
-        if prefs.unpaid_acceptable:
+        if prefs.unpaid_acceptable is True:
             stipend_match = True
             comparisons.append(0.8)
             details.append("Role is unpaid; your preference allows unpaid internships.")
-        else:
+        elif prefs.unpaid_acceptable is False:
             stipend_match = False
             comparisons.append(0.0)
             details.append(
                 "Role is unpaid, but your preferences require a paid stipend."
             )
+        else:
+            stipend_match = None
+            details.append("No unpaid preference specified.")
     elif stipend_amount is not None and prefs.minimum_stipend is not None:
         offered_currency = normalize_currency(stipend_currency or "USD")
         minimum_currency = normalize_currency(prefs.stipend_currency or "USD")
@@ -179,6 +257,29 @@ def calculate_practical_fit(
                     f"Offered stipend ({stipend_amount}) is below your minimum preference ({prefs.minimum_stipend})."
                 )
 
+    # 6. Start date window
+    start_date_match: Optional[bool] = None
+    intern_start = _norm_start_date(internship_start_date)
+    earliest = _norm_bound_date(prefs.earliest_start_date, latest=False)
+    latest = _norm_bound_date(prefs.latest_start_date, latest=True)
+    if intern_start is not None and (earliest is not None or latest is not None):
+        within = True
+        if earliest is not None and intern_start < earliest:
+            within = False
+        if latest is not None and intern_start > latest:
+            within = False
+        start_date_match = within
+        comparisons.append(1.0 if within else 0.0)
+        if within:
+            details.append(
+                f"Start date ({internship_start_date}) is within your preferred window."
+            )
+        else:
+            details.append(
+                f"Start date ({internship_start_date}) is outside your preferred window "
+                f"({prefs.earliest_start_date or '...'} to {prefs.latest_start_date or '...'})."
+            )
+
     practical_score = (
         (sum(comparisons) / len(comparisons) * 100.0) if comparisons else None
     )
@@ -190,7 +291,7 @@ def calculate_practical_fit(
             duration_match=dur_match,
             hours_match=hours_match,
             stipend_match=stipend_match,
-            start_date_match=None,
+            start_date_match=start_date_match,
             details=details,
         ),
         practical_score,
@@ -261,13 +362,20 @@ def calculate_fit_score(
         pts = 60.0
         if edu.discipline:
             normalized_discipline = normalize_discipline(edu.discipline)
-            discipline_text = edu.discipline.casefold()
             if normalized_discipline in RELEVANT_DISCIPLINES:
                 pts += 30.0
         if edu.cgpa is not None:
-            # high cgpa bonus
-            scale = edu.cgpa_scale or 4.0
-            if (edu.cgpa / scale) >= 0.75:
+            # High CGPA bonus; only when both the value and an explicit,
+            # positive grading scale are finite. Never infer the scale.
+            cgpa = edu.cgpa
+            scale = edu.cgpa_scale
+            if (
+                math.isfinite(cgpa)
+                and scale is not None
+                and math.isfinite(scale)
+                and scale > 0
+                and (cgpa / scale) >= 0.75
+            ):
                 pts += 10.0
         edu_score = min(100.0, pts)
 
@@ -326,11 +434,11 @@ def calculate_fit_score(
         )
 
     # Calculate normalized weighted score
-    weighted_sum = sum(
-        component_values[key] * weight
-        for key, weight in evaluable_weights.items()
-        if component_values[key] is not None
-    )
+    weighted_sum = 0.0
+    for key, weight in evaluable_weights.items():
+        value = component_values[key]
+        if value is not None:
+            weighted_sum += value * weight
     normalized_score = round(weighted_sum / total_evaluable_weight)
 
     is_provisional = (eligibility_status == OverallEligibility.NEEDS_CONFIRMATION) or (

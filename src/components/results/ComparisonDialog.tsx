@@ -16,14 +16,18 @@ type ComparisonDialogProps = {
 
 export function ComparisonDialog({ open, result, internships, onClose }: ComparisonDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      restoreFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
+      restoreFocusRef.current?.focus();
     }
   }, [open]);
 

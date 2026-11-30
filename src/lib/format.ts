@@ -89,8 +89,12 @@ export function formatFileSize(bytes: number | null): string {
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
-export function formatCgpa(cgpa: number | null | undefined, scale: number): string {
+export function formatCgpa(
+  cgpa: number | null | undefined,
+  scale: number | null | undefined,
+): string {
   if (cgpa === null || cgpa === undefined) return "Not stated";
+  if (scale === null || scale === undefined) return `${cgpa} (scale not specified)`;
   return `${cgpa} / ${scale}`;
 }
 
@@ -251,4 +255,122 @@ export function gapPriorityTone(priority: string): Tone {
 export function coveragePercent(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
   return `${Math.round(value)}%`;
+}
+
+
+// ---------- Condition value editing ----------
+
+/** JSON-compatible value shape used by eligibility condition values. */
+export type ConditionValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ConditionValue[]
+  | { [key: string]: ConditionValue };
+
+/** Operators supported by the condition editor select. */
+export const CONDITION_OPERATORS = ["==", "in", ">=", "<=", "between"] as const;
+
+type ScalarKind = "string" | "number" | "boolean" | "other";
+
+function scalarToString(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value);
+}
+
+function scalarKindOf(value: unknown): ScalarKind {
+  if (typeof value === "number") return "number";
+  if (typeof value === "boolean") return "boolean";
+  if (typeof value === "string") return "string";
+  return "other";
+}
+
+/** Render a condition value as editable input text. */
+export function conditionValueToInputString(value: unknown, _operator: string): string {
+  if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) return value.map(scalarToString).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return scalarToString(value);
+}
+
+/** True for operators whose value is a list edited as comma-separated text. */
+export function isListOperator(operator: string): boolean {
+  return operator === "in" || operator === "between";
+}
+
+function splitList(input: string): string[] {
+  return input
+    .split(",")
+    .map((token) => token.trim())
+    .filter((token) => token !== "");
+}
+
+function inferScalar(token: string): ConditionValue {
+  if (token === "") return null;
+  const asNumber = Number(token);
+  if (Number.isFinite(asNumber)) return asNumber;
+  const lowered = token.toLowerCase();
+  if (lowered === "true") return true;
+  if (lowered === "false") return false;
+  return token;
+}
+
+function coerceScalar(token: string, kind: ScalarKind): ConditionValue {
+  if (token === "") return null;
+  switch (kind) {
+    case "number": {
+      const asNumber = Number(token);
+      return Number.isFinite(asNumber) ? asNumber : token;
+    }
+    case "boolean":
+      return token.toLowerCase() === "true" || token === "1";
+    case "string":
+      return token;
+    default:
+      return inferScalar(token);
+  }
+}
+
+function elementKindOf(original: unknown): ScalarKind {
+  if (Array.isArray(original)) {
+    if (original.length > 0) return scalarKindOf(original[0]);
+    return "other";
+  }
+  return scalarKindOf(original);
+}
+
+/**
+ * Parse edited input back into a condition value, preserving scalar type and
+ * list shape. Comma-separated input is used for "in" and "between" operators.
+ */
+export function parseConditionValue(
+  input: string,
+  operator: string,
+  original: unknown,
+): ConditionValue {
+  const trimmed = input.trim();
+
+  if (isListOperator(operator)) {
+    const kind = elementKindOf(original);
+    return splitList(trimmed).map((token) => coerceScalar(token, kind));
+  }
+
+  // Object values round-trip as JSON when the user has not broken it.
+  if (original !== null && typeof original === "object" && !Array.isArray(original)) {
+    if (trimmed === "") return null;
+    try {
+      return JSON.parse(trimmed) as ConditionValue;
+    } catch {
+      return original as ConditionValue;
+    }
+  }
+
+  if (trimmed === "") {
+    return scalarKindOf(original) === "string" ? "" : null;
+  }
+
+  return coerceScalar(trimmed, scalarKindOf(original));
 }

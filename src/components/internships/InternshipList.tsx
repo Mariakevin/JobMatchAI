@@ -19,6 +19,7 @@ type InternshipListProps = {
   onRemove: (id: string) => void;
   onToggleEditor: (id: string) => void;
   onAdd: () => void;
+  onFileExtract?: (id: string, internship: InternshipDetail) => void;
 };
 
 export function InternshipList({
@@ -32,6 +33,7 @@ export function InternshipList({
   onRemove,
   onToggleEditor,
   onAdd,
+  onFileExtract,
 }: InternshipListProps) {
   return (
     <div className="roles">
@@ -50,6 +52,7 @@ export function InternshipList({
             onExtract={onExtract}
             onRemove={onRemove}
             onToggleEditor={onToggleEditor}
+            onFileExtract={onFileExtract}
           />
         ))}
       </div>

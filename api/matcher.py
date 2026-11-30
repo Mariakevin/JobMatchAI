@@ -1,8 +1,7 @@
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 
-from api.models import StudentProfile
 from api.orchestrator import orchestrate_matching
 from api.resume_parser import parse_resume
 from api.internship_parser import parse_internship
@@ -65,6 +64,13 @@ class Eligibility:
     detail: str
 
 
+class LegacyProfile(TypedDict):
+    skills: list[str]
+    education: str
+    experience: str
+    projects: str
+
+
 def _find_skills(text: str) -> list[str]:
     normalized = text.casefold()
     found = []
@@ -81,9 +87,7 @@ def _extract_sections(text: str) -> dict[str, str]:
     for index, heading in enumerate(headings):
         label = heading.group(1).casefold()
         section_name = next(
-            name
-            for name, aliases in SECTION_HEADINGS.items()
-            if label in aliases
+            name for name, aliases in SECTION_HEADINGS.items() if label in aliases
         )
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         content = text[heading.end() : end].strip()
@@ -92,7 +96,7 @@ def _extract_sections(text: str) -> dict[str, str]:
     return sections
 
 
-def extract_profile(resume_text: str) -> dict[str, object]:
+def extract_profile(resume_text: str) -> LegacyProfile:
     skills = _find_skills(resume_text)
     sections = _extract_sections(resume_text)
     return {
@@ -141,10 +145,10 @@ def _check_eligibility(resume_text: str, description: str) -> Eligibility:
 
 def rank_internships(
     resume_text: str, internships: list[dict[str, str]]
-) -> dict[str, object]:
+) -> dict[str, Any]:
     legacy_profile = extract_profile(resume_text)
     candidate_skills = set(legacy_profile["skills"])
-    results = []
+    results: list[dict[str, Any]] = []
 
     # Also run advanced orchestrator for structured matching
     profile_model = parse_resume(resume_text)
@@ -165,7 +169,9 @@ def rank_internships(
         required_skills = _find_skills(description)
         matched = [skill for skill in required_skills if skill in candidate_skills]
         missing = [skill for skill in required_skills if skill not in candidate_skills]
-        score = round(len(matched) / len(required_skills) * 100) if required_skills else 0
+        score = (
+            round(len(matched) / len(required_skills) * 100) if required_skills else 0
+        )
         eligibility = _check_eligibility(resume_text, description)
 
         analysis = analysis_by_id.get(str(index))
@@ -173,7 +179,8 @@ def rank_internships(
             {
                 "id": str(index),
                 "title": internship["title"],
-                "company": internship.get("company", "").strip() or "Company not specified",
+                "company": internship.get("company", "").strip()
+                or "Company not specified",
                 "score": score,
                 "matched_skills": matched,
                 "missing_skills": missing,
@@ -191,4 +198,5 @@ def rank_internships(
         "profile": legacy_profile,
         "structured_profile": profile_model.model_dump(),
         "matches": results,
+        "structured_response": orchestrated.model_dump(),
     }

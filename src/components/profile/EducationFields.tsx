@@ -67,14 +67,18 @@ export function EducationFields({ education, onChange }: EducationFieldsProps) {
                 <select
                   id={`${prefix}-scale`}
                   className="select mono"
-                  value={item.cgpa_scale}
+                  value={item.cgpa_scale === null ? "" : String(item.cgpa_scale)}
                   onChange={(event) =>
-                    onChange(index, { cgpa_scale: Number(event.target.value) })
+                    onChange(index, {
+                      cgpa_scale:
+                        event.target.value === "" ? null : Number(event.target.value),
+                    })
                   }
                 >
-                  <option value={4}>4.0 scale</option>
-                  <option value={10}>10.0 scale</option>
-                  <option value={100}>100% scale</option>
+                  <option value={4}>4.0</option>
+                  <option value={10}>10.0</option>
+                  <option value={100}>100%</option>
+                  <option value="">Not specified</option>
                 </select>
               </Field>
 

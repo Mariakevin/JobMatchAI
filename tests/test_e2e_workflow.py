@@ -1,4 +1,3 @@
-import io
 import unittest
 import asyncio
 
@@ -11,9 +10,7 @@ from api.main import (
     StructuredMatchRequest,
 )
 from api.models import (
-    EducationItem,
     InternshipDetail,
-    OverallEligibility,
     SkillEvidenceState,
     StudentPreferences,
     StudentProfile,
@@ -42,10 +39,16 @@ class EndToEndWorkflowTests(unittest.TestCase):
 
         upload_res = asyncio.run(
             extract_resume(
-                upload_file := type("MockUpload", (), {
-                    "filename": "alex_resume.txt",
-                    "read": lambda self, sz: asyncio.sleep(0, result=resume_content),
-                })()
+                type(
+                    "MockUpload",
+                    (),
+                    {
+                        "filename": "alex_resume.txt",
+                        "read": lambda self, sz: asyncio.sleep(
+                            0, result=resume_content
+                        ),
+                    },
+                )()
             )
         )
         self.assertIn("structured_profile", upload_res)
@@ -136,7 +139,9 @@ class EndToEndWorkflowTests(unittest.TestCase):
         self.assertGreater(m1["fit_score"]["score"], 70)
         self.assertFalse(m1["fit_score"]["is_provisional"])
         # Skills check: Python demonstrated
-        py_match = next(s for s in m1["skill_matches"] if s["normalized_skill"] == "python")
+        py_match = next(
+            s for s in m1["skill_matches"] if s["normalized_skill"] == "python"
+        )
         self.assertEqual(py_match["status"], SkillEvidenceState.DEMONSTRATED.value)
 
         # Role 2 verification: Degree mismatch (BCA only vs candidate B.Tech)
@@ -146,7 +151,9 @@ class EndToEndWorkflowTests(unittest.TestCase):
 
         # Role 3 verification: Warning indicator for application fee
         m3 = next(m for m in matches if m["title"] == "ML Intern")
-        self.assertTrue(any(r["category"] == "application_fee" for r in m3["risk_indicators"]))
+        self.assertTrue(
+            any(r["category"] == "application_fee" for r in m3["risk_indicators"])
+        )
         self.assertIn("Application fee of $30", m3["risk_indicators"][0]["excerpt"])
 
         # Step 6: Student Correction & Re-analysis
@@ -168,7 +175,10 @@ class EndToEndWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(docker_match["status"], SkillEvidenceState.CONFIRMED_GAP.value)
         self.assertTrue(
-            any(g["category"] == "confirmed_gap" for g in m1_updated["gap_report"]["gaps"])
+            any(
+                g["category"] == "confirmed_gap"
+                for g in m1_updated["gap_report"]["gaps"]
+            )
         )
 
 

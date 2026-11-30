@@ -15,8 +15,14 @@ import {
   parseResumeText,
   reanalyze as reanalyzeApi,
 } from "../lib/api";
-import { createDefaultProfile, createDemoInternships, createEmptyInternship } from "../lib/defaults";
+import {
+  createDemoInternships,
+  createDemoProfile,
+  createEmptyInternship,
+  createEmptyProfile,
+} from "../lib/defaults";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
+import { mergeExtraction } from "../lib/mergeInternship";
 
 export type ExtractionMeta = {
   attempted: boolean;
@@ -35,16 +41,6 @@ function postingLabel(item: InternshipDetail): string {
   return item.title.trim() ? `“${item.title.trim()}”` : "an untitled role";
 }
 
-function mergeExtraction(base: InternshipDetail, extracted: InternshipDetail): InternshipDetail {
-  return {
-    ...extracted,
-    id: base.id,
-    title: base.title || extracted.title,
-    company: base.company,
-    description: base.description,
-  };
-}
-
 function clearDerivedFields(item: InternshipDetail, description: string): InternshipDetail {
   return {
     ...item,
@@ -54,7 +50,6 @@ function clearDerivedFields(item: InternshipDetail, description: string): Intern
     work_mode: "any",
     location: "",
     duration_months: null,
-    start_date: null,
     end_date: null,
     weekly_hours: null,
     stipend_amount: null,
@@ -85,10 +80,10 @@ export function useWorkspace() {
   const [resumeText, setResumeTextState] = useState("");
   const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState<number | null>(null);
-  const [profile, setProfileState] = useState<StudentProfile>(() => createDefaultProfile());
-  const [internships, setInternshipsState] = useState<InternshipDetail[]>(() =>
-    createDemoInternships(),
-  );
+  const [profile, setProfileState] = useState<StudentProfile>(() => createEmptyProfile());
+  const [internships, setInternshipsState] = useState<InternshipDetail[]>(() => [
+    createEmptyInternship(),
+  ]);
 
   const [analysisResult, setAnalysisResultState] = useState<MatchResponse | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
@@ -144,6 +139,97 @@ export function useWorkspace() {
     setReanalyzing(false);
     setError("");
   }, []);
+
+  const clearInFlight = useCallback(() => {
+    analysisSeq.current += 1;
+    analysisAbort.current?.abort();
+    analysisAbort.current = null;
+    parseSeq.current += 1;
+    parseAbort.current?.abort();
+    parseAbort.current = null;
+    uploadSeq.current += 1;
+    uploadAbort.current?.abort();
+    uploadAbort.current = null;
+    for (const controller of Object.values(extractAborts.current)) {
+      controller.abort();
+    }
+    extractAborts.current = {};
+  }, []);
+
+  const loadDemo = useCallback(() => {
+    clearInFlight();
+
+    const profile = createDemoProfile();
+    const internships = createDemoInternships();
+
+    setResumeTextState("");
+    resumeTextRef.current = "";
+    setFileName("");
+    setFileSize(null);
+    setProfileState(profile);
+    profileRef.current = profile;
+    setInternshipsState(internships);
+    internshipsRef.current = internships;
+    setAnalysisResultState(null);
+    analysisRef.current = null;
+    setExpandedCards({});
+    setActiveTab("all");
+    setShowComparison(false);
+    setEditingInternshipId(null);
+    setNewSkillInput("");
+    setResumeBusy(false);
+    setParsingText(false);
+    setAnalyzing(false);
+    setReanalyzing(false);
+    setExtractingIds({});
+    setExtractionMeta({});
+    extractionMetaRef.current = {};
+    setExtractionErrors({});
+    setError("");
+    setResumeError("");
+    setParseNotice("");
+    setTextRevision(0);
+    internshipCounter.current = 0;
+    setStatusMessage("Demo case loaded. All demo data is synthetic.");
+  }, [clearInFlight]);
+
+  const resetWorkspace = useCallback(() => {
+    clearInFlight();
+
+    const profile = createEmptyProfile();
+    const internships = [createEmptyInternship()];
+
+    setResumeTextState("");
+    resumeTextRef.current = "";
+    setFileName("");
+    setFileSize(null);
+    setProfileState(profile);
+    profileRef.current = profile;
+    setInternshipsState(internships);
+    internshipsRef.current = internships;
+    setAnalysisResultState(null);
+    analysisRef.current = null;
+    setExpandedCards({});
+    setActiveTab("all");
+    setShowComparison(false);
+    setEditingInternshipId(null);
+    setProfileEditorOpen(false);
+    setNewSkillInput("");
+    setResumeBusy(false);
+    setParsingText(false);
+    setAnalyzing(false);
+    setReanalyzing(false);
+    setExtractingIds({});
+    setExtractionMeta({});
+    extractionMetaRef.current = {};
+    setExtractionErrors({});
+    setError("");
+    setResumeError("");
+    setParseNotice("");
+    setTextRevision(0);
+    internshipCounter.current = 0;
+    setStatusMessage("Workspace reset to an empty state.");
+  }, [clearInFlight]);
 
   const runReanalysis = useCallback(async (nextProfile: StudentProfile) => {
     const postings = internshipsRef.current.filter(isMatchable);
@@ -556,6 +642,7 @@ export function useWorkspace() {
             title: target.title || "Internship Position",
             company: target.company,
             description: target.description,
+            source_url: target.source_url ?? null,
           },
           controller.signal,
         );
@@ -600,6 +687,33 @@ export function useWorkspace() {
     [invalidateAnalysis],
   );
 
+  const applyInternshipExtraction = useCallback(
+    (id: string, internship: InternshipDetail) => {
+      setInternshipsState((prev) => {
+        const next = prev.map((item) =>
+          item.id === id ? mergeExtraction(item, internship) : item,
+        );
+        internshipsRef.current = next;
+        return next;
+      });
+      const nextMeta = {
+        ...extractionMetaRef.current,
+        [id]: { attempted: true, stale: false },
+      };
+      extractionMetaRef.current = nextMeta;
+      setExtractionMeta(nextMeta);
+      setExtractionErrors((prev) => {
+        if (!(id in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
+      invalidateAnalysis();
+      setEditingInternshipId(id);
+    },
+    [invalidateAnalysis],
+  );
+
   const toggleInternshipEditor = useCallback((id: string) => {
     setEditingInternshipId((prev) => (prev === id ? null : id));
   }, []);
@@ -640,7 +754,12 @@ export function useWorkspace() {
           }
           try {
             const data = await extractInternship(
-              { title: item.title, company: item.company, description: item.description },
+              {
+                title: item.title,
+                company: item.company,
+                description: item.description,
+                source_url: item.source_url ?? null,
+              },
               controller.signal,
             );
             if (data.internship) {
@@ -802,10 +921,13 @@ export function useWorkspace() {
     addInternship,
     removeInternship,
     extractInternshipCriteria,
+    applyInternshipExtraction,
     analyze,
     toggleExpandCard,
     openComparison,
     closeComparison,
+    loadDemo,
+    resetWorkspace,
   };
 }
 

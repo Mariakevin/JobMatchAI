@@ -406,9 +406,16 @@ class FileExtractionSafetyTests(unittest.TestCase):
             extract_file_text("resume.pdf", buffer.getvalue())
         self.assertEqual(ctx.exception.status_code, 400)
 
-    def test_corrupt_pdf_returns_400(self) -> None:
+    def test_corrupt_pdf_returns_415_without_magic(self) -> None:
+        # PDF without %PDF- magic is rejected before parsing (P2-9).
         with self.assertRaises(HTTPException) as ctx:
             extract_file_text("resume.pdf", b"not a real pdf")
+        self.assertEqual(ctx.exception.status_code, 415)
+
+    def test_corrupt_pdf_with_magic_returns_400(self) -> None:
+        # %PDF- magic present but body is corrupt -> 400.
+        with self.assertRaises(HTTPException) as ctx:
+            extract_file_text("resume.pdf", b"%PDF-1.4\nnot a real pdf body")
         self.assertEqual(ctx.exception.status_code, 400)
 
     def test_pdf_page_limit_returns_422(self) -> None:
@@ -422,10 +429,11 @@ class FileExtractionSafetyTests(unittest.TestCase):
             extract_file_text("resume.pdf", buffer.getvalue())
         self.assertEqual(ctx.exception.status_code, 422)
 
-    def test_corrupt_docx_returns_400(self) -> None:
+    def test_corrupt_docx_returns_415_without_magic(self) -> None:
+        # DOCX without ZIP signature is rejected before parsing (P2-9).
         with self.assertRaises(HTTPException) as ctx:
             extract_file_text("resume.docx", b"garbage, not a zip")
-        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertEqual(ctx.exception.status_code, 415)
 
     def test_docx_success_path(self) -> None:
         document = Document()

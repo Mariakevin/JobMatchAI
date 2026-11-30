@@ -2,19 +2,33 @@ import type { InternshipDetail, StudentPreferences, StudentProfile } from "../ty
 
 export function createDefaultPreferences(): StudentPreferences {
   return {
-    preferred_work_modes: ["remote", "hybrid", "on-site"],
+    preferred_work_modes: [],
     preferred_locations: [],
     willing_to_relocate: false,
-    available_hours_per_week: 40,
-    preferred_duration_months: 3,
+    available_hours_per_week: null,
+    preferred_duration_months: null,
     minimum_stipend: null,
     stipend_currency: "USD",
     stipend_period: "monthly",
-    unpaid_acceptable: true,
+    unpaid_acceptable: null,
   };
 }
 
-export function createDefaultProfile(): StudentProfile {
+export function createEmptyProfile(): StudentProfile {
+  return {
+    id: "student_1",
+    education: [],
+    skills: [],
+    projects: [],
+    experience: [],
+    certifications: [],
+    coursework: [],
+    preferences: createDefaultPreferences(),
+    raw_text: "",
+  };
+}
+
+export function createDemoProfile(): StudentProfile {
   return {
     id: "student_1",
     education: [

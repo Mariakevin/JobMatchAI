@@ -1,9 +1,14 @@
+import asyncio
 import io
 import unittest
-import asyncio
-from fastapi import UploadFile, HTTPException
+from unittest.mock import patch
 
+from fastapi import HTTPException, UploadFile
+
+from api import matcher as matcher_module
 from api.main import (
+    InternshipInput,
+    LegacyMatchRequest,
     health,
     parse_resume_text,
     extract_internship_details,
@@ -46,7 +51,9 @@ class ApiUnitTests(unittest.TestCase):
         profile = res["structured_profile"]
         self.assertEqual(profile["education"][0]["degree"], "B.Tech")
         self.assertEqual(profile["education"][0]["cgpa"], 8.8)
-        self.assertTrue(any(s["normalized_name"] == "python" for s in profile["skills"]))
+        self.assertTrue(
+            any(s["normalized_name"] == "python" for s in profile["skills"])
+        )
 
     def test_extract_resume_unsupported_format(self):
         upload_file = UploadFile(
@@ -123,6 +130,38 @@ class ApiUnitTests(unittest.TestCase):
             s for s in re_analysis["skill_matches"] if s["normalized_skill"] == "python"
         )
         self.assertEqual(py_match["status"], "CONFIRMED_GAP")
+
+    def test_legacy_match_parses_and_orchestrates_once(self):
+        calls = {"parse_resume": 0, "orchestrate_matching": 0}
+        real_parse_resume = matcher_module.parse_resume
+        real_orchestrate_matching = matcher_module.orchestrate_matching
+
+        def counting_parse_resume(*args, **kwargs):
+            calls["parse_resume"] += 1
+            return real_parse_resume(*args, **kwargs)
+
+        def counting_orchestrate_matching(*args, **kwargs):
+            calls["orchestrate_matching"] += 1
+            return real_orchestrate_matching(*args, **kwargs)
+
+        request = LegacyMatchRequest(
+            resume_text="Python and React developer",
+            internships=[InternshipInput(title="Intern", description="Python, React")],
+        )
+
+        with (
+            patch("api.matcher.parse_resume", side_effect=counting_parse_resume),
+            patch(
+                "api.matcher.orchestrate_matching",
+                side_effect=counting_orchestrate_matching,
+            ),
+        ):
+            result = match(request)
+
+        self.assertEqual(calls, {"parse_resume": 1, "orchestrate_matching": 1})
+        self.assertIn("matches", result)
+        self.assertIn("structured_response", result)
+        self.assertEqual(len(result["structured_response"]["matches"]), 1)
 
 
 if __name__ == "__main__":

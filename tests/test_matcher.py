@@ -11,7 +11,9 @@ class MatcherTests(unittest.TestCase):
             "Experience\nData analysis using pandas"
         )
 
-        self.assertEqual(profile["skills"], ["python", "react", "data analysis", "pandas"])
+        self.assertEqual(
+            profile["skills"], ["python", "react", "data analysis", "pandas"]
+        )
         self.assertEqual(profile["education"], "BSc Computer Science")
         self.assertEqual(profile["projects"], "Built a React app with Python")
         self.assertEqual(profile["experience"], "Data analysis using pandas")
@@ -34,7 +36,12 @@ class MatcherTests(unittest.TestCase):
     def test_marks_explicit_gpa_requirement_without_gpa_as_review(self) -> None:
         match = rank_internships(
             "Python developer",
-            [{"title": "Intern", "description": "Python. Minimum GPA of 3.0 required."}],
+            [
+                {
+                    "title": "Intern",
+                    "description": "Python. Minimum GPA of 3.0 required.",
+                }
+            ],
         )["matches"][0]
 
         self.assertEqual(match["eligibility"]["status"], "needs_review")
@@ -43,7 +50,12 @@ class MatcherTests(unittest.TestCase):
     def test_flags_only_explicitly_unmet_gpa_requirement(self) -> None:
         match = rank_internships(
             "GPA: 2.8, Python developer",
-            [{"title": "Intern", "description": "Python. Minimum GPA of 3.0 required."}],
+            [
+                {
+                    "title": "Intern",
+                    "description": "Python. Minimum GPA of 3.0 required.",
+                }
+            ],
         )["matches"][0]
 
         self.assertEqual(

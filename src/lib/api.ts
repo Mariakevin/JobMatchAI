@@ -162,13 +162,34 @@ export function parseResumeText(
 }
 
 export function extractInternship(
-  input: { title: string; company: string; description: string },
+  input: { title: string; company: string; description: string; source_url?: string | null },
   signal?: AbortSignal,
 ): Promise<InternshipExtractResponse> {
   return request<InternshipExtractResponse>("/api/internship/extract", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
+    signal,
+  });
+}
+
+export type InternshipFileExtractResponse = {
+  internship: InternshipDetail;
+  text: string;
+  filename: string;
+};
+
+export function extractInternshipFile(
+  file: File,
+  title?: string,
+  signal?: AbortSignal,
+): Promise<InternshipFileExtractResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (title && title.trim()) formData.append("title", title.trim());
+  return request<InternshipFileExtractResponse>("/api/internship/extract-file", {
+    method: "POST",
+    body: formData,
     signal,
   });
 }

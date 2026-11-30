@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Columns3,
+  Download,
   ListChecks,
   XCircle,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SectionHeading } from "../layout/SectionHeading";
 import type { MatchTab } from "../../lib/matchFilters";
+import { downloadAuditReport } from "../../lib/report";
 import type { SkillCorrectionAction } from "../../hooks/useWorkspace";
 import type { InternshipDetail, MatchResponse } from "../../types";
 
@@ -81,15 +83,24 @@ export function ResultsSection({
         title="Matchboard & audit trail"
         description="Sorted by eligibility, then fit. Every verdict is traceable to a stated rule or an excerpt."
         action={
-          matches.length >= 2 ? (
+          <div className="results-actions">
             <Button
               variant="secondary"
-              icon={<Columns3 size={15} />}
-              onClick={onOpenComparison}
+              icon={<Download size={15} />}
+              onClick={() => downloadAuditReport(result)}
             >
-              Compare postings
+              Export report
             </Button>
-          ) : undefined
+            {matches.length >= 2 ? (
+              <Button
+                variant="secondary"
+                icon={<Columns3 size={15} />}
+                onClick={onOpenComparison}
+              >
+                Compare postings
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

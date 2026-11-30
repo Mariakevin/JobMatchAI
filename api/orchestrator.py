@@ -46,6 +46,7 @@ def analyze_single_internship(
         is_unpaid=internship.is_unpaid,
         stipend_currency=internship.stipend_currency,
         stipend_period=internship.stipend_period,
+        internship_start_date=internship.start_date,
     )
 
     # 5. Fit score

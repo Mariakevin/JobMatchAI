@@ -5,7 +5,6 @@ from api.eligibility_engine import evaluate_eligibility, evaluate_single_conditi
 from api.fit_scorer import calculate_fit_score, calculate_practical_fit
 from api.internship_parser import (
     analyze_listing_risks,
-    extract_skills_from_text,
     parse_internship,
 )
 from api.models import (
@@ -20,7 +19,7 @@ from api.models import (
     WorkMode,
 )
 from api.orchestrator import analyze_single_internship
-from api.resume_parser import extract_file_text, parse_resume
+from api.resume_parser import extract_file_text
 from api.skill_matcher import match_skills
 from api.taxonomy import normalize_skill
 
@@ -135,7 +134,9 @@ class MandatoryScenariosTests(unittest.TestCase):
 
         py_match = next(s for s in skill_matches if s.normalized_skill == "python")
         self.assertEqual(py_match.status, SkillEvidenceState.NOT_FOUND_IN_RESUME)
-        self.assertIn("Not mentioned in supplied resume text", py_match.supporting_excerpt)
+        self.assertIn(
+            "Not mentioned in supplied resume text", py_match.supporting_excerpt
+        )
 
     def test_06_student_confirmed_gap(self):
         """
@@ -158,7 +159,10 @@ class MandatoryScenariosTests(unittest.TestCase):
 
         py_match = next(s for s in skill_matches if s.normalized_skill == "python")
         self.assertEqual(py_match.status, SkillEvidenceState.CONFIRMED_GAP)
-        self.assertIn("Student confirmed they do not currently have this skill", py_match.supporting_excerpt)
+        self.assertIn(
+            "Student confirmed they do not currently have this skill",
+            py_match.supporting_excerpt,
+        )
         self.assertTrue(any(g.category == "confirmed_gap" for g in gap_report.gaps))
 
     def test_07_alias_match(self):
@@ -187,7 +191,10 @@ class MandatoryScenariosTests(unittest.TestCase):
         matches_js, _ = match_skills(
             required_skills=["javascript"], preferred_skills=[], profile=profile_js
         )
-        self.assertIn(matches_js[0].status, (SkillEvidenceState.DEMONSTRATED, SkillEvidenceState.SELF_REPORTED))
+        self.assertIn(
+            matches_js[0].status,
+            (SkillEvidenceState.DEMONSTRATED, SkillEvidenceState.SELF_REPORTED),
+        )
 
     def test_08_required_versus_preferred(self):
         """
@@ -215,9 +222,7 @@ class MandatoryScenariosTests(unittest.TestCase):
         matches, _ = match_skills(
             internship.required_skills, internship.preferred_skills, profile
         )
-        score = calculate_fit_score(
-            matches, profile, elig.status, practical_score=None
-        )
+        score = calculate_fit_score(matches, profile, elig.status, practical_score=None)
         self.assertEqual(score.breakdown.required_skills, 100.0)
         self.assertEqual(score.breakdown.preferred_skills, 0.0)
 
@@ -255,7 +260,9 @@ class MandatoryScenariosTests(unittest.TestCase):
                 )
             ]
         )
-        res_fail = evaluate_eligibility(internship.eligibility_conditions, profile_fail_level)
+        res_fail = evaluate_eligibility(
+            internship.eligibility_conditions, profile_fail_level
+        )
         self.assertEqual(res_fail.status, OverallEligibility.NOT_ELIGIBLE)
 
         # Case C: Postgrad + Mechanical -> NOT_ELIGIBLE (fails discipline)
@@ -269,7 +276,9 @@ class MandatoryScenariosTests(unittest.TestCase):
                 )
             ]
         )
-        res_fail_disc = evaluate_eligibility(internship.eligibility_conditions, profile_fail_disc)
+        res_fail_disc = evaluate_eligibility(
+            internship.eligibility_conditions, profile_fail_disc
+        )
         self.assertEqual(res_fail_disc.status, OverallEligibility.NOT_ELIGIBLE)
 
     def test_10_graduation_window(self):
@@ -289,23 +298,33 @@ class MandatoryScenariosTests(unittest.TestCase):
 
         # Before (2023) -> FAIL
         p_before = StudentProfile(education=[EducationItem(graduation_date="2023")])
-        self.assertEqual(evaluate_single_condition(cond, p_before).status, ConditionStatus.FAIL)
+        self.assertEqual(
+            evaluate_single_condition(cond, p_before).status, ConditionStatus.FAIL
+        )
 
         # Lower boundary (2024) -> PASS
         p_start = StudentProfile(education=[EducationItem(graduation_date="2024")])
-        self.assertEqual(evaluate_single_condition(cond, p_start).status, ConditionStatus.PASS)
+        self.assertEqual(
+            evaluate_single_condition(cond, p_start).status, ConditionStatus.PASS
+        )
 
         # Inside (2025) -> PASS
         p_inside = StudentProfile(education=[EducationItem(graduation_date="2025")])
-        self.assertEqual(evaluate_single_condition(cond, p_inside).status, ConditionStatus.PASS)
+        self.assertEqual(
+            evaluate_single_condition(cond, p_inside).status, ConditionStatus.PASS
+        )
 
         # Upper boundary (2026) -> PASS
         p_end = StudentProfile(education=[EducationItem(graduation_date="2026")])
-        self.assertEqual(evaluate_single_condition(cond, p_end).status, ConditionStatus.PASS)
+        self.assertEqual(
+            evaluate_single_condition(cond, p_end).status, ConditionStatus.PASS
+        )
 
         # After (2027) -> FAIL
         p_after = StudentProfile(education=[EducationItem(graduation_date="2027")])
-        self.assertEqual(evaluate_single_condition(cond, p_after).status, ConditionStatus.FAIL)
+        self.assertEqual(
+            evaluate_single_condition(cond, p_after).status, ConditionStatus.FAIL
+        )
 
     def test_11_contradictory_posting(self):
         """
@@ -318,7 +337,9 @@ class MandatoryScenariosTests(unittest.TestCase):
             description="This is an unpaid internship. The stipend is $2,000 per month. Duration is 3 months and 6 months.",
         )
         self.assertTrue(internship.has_contradictions)
-        self.assertTrue(any("unpaid" in c.lower() for c in internship.contradiction_details))
+        self.assertTrue(
+            any("unpaid" in c.lower() for c in internship.contradiction_details)
+        )
 
         profile = StudentProfile()
         res = evaluate_eligibility(
@@ -328,7 +349,9 @@ class MandatoryScenariosTests(unittest.TestCase):
             contradiction_reasons=internship.contradiction_details,
         )
         self.assertEqual(res.status, OverallEligibility.NEEDS_CONFIRMATION)
-        self.assertTrue(any(c.status == ConditionStatus.CONFLICT for c in res.conditions))
+        self.assertTrue(
+            any(c.status == ConditionStatus.CONFLICT for c in res.conditions)
+        )
 
     def test_12_practical_mismatch(self):
         """
@@ -349,7 +372,9 @@ class MandatoryScenariosTests(unittest.TestCase):
         self.assertEqual(analysis.eligibility.status, OverallEligibility.ELIGIBLE)
         # Practical fit flags mismatch
         self.assertEqual(analysis.practical_fit.work_mode_match, False)
-        self.assertTrue(any("Work mode mismatch" in d for d in analysis.practical_fit.details))
+        self.assertTrue(
+            any("Work mode mismatch" in d for d in analysis.practical_fit.details)
+        )
 
     def test_13_unpaid_internship(self):
         """
@@ -363,10 +388,14 @@ class MandatoryScenariosTests(unittest.TestCase):
         self.assertTrue(internship.is_unpaid)
         # Check risks: should NOT have fraud or scam accusation
         risks = analyze_listing_risks(internship.description)
-        self.assertFalse(any("scam" in r.title.lower() or "fraud" in r.title.lower() for r in risks))
+        self.assertFalse(
+            any("scam" in r.title.lower() or "fraud" in r.title.lower() for r in risks)
+        )
 
         # Check candidate preference comparison
-        profile_accepts = StudentProfile(preferences=StudentPreferences(unpaid_acceptable=True))
+        profile_accepts = StudentProfile(
+            preferences=StudentPreferences(unpaid_acceptable=True)
+        )
         p_fit, _ = calculate_practical_fit(
             profile_accepts,
             internship.work_mode,
@@ -378,7 +407,9 @@ class MandatoryScenariosTests(unittest.TestCase):
         )
         self.assertEqual(p_fit.stipend_match, True)
 
-        profile_declines = StudentProfile(preferences=StudentPreferences(unpaid_acceptable=False))
+        profile_declines = StudentProfile(
+            preferences=StudentPreferences(unpaid_acceptable=False)
+        )
         p_fit2, _ = calculate_practical_fit(
             profile_declines,
             internship.work_mode,
@@ -436,7 +467,7 @@ class MandatoryScenariosTests(unittest.TestCase):
         empty_content = b""
         with self.assertRaises(HTTPException) as ctx:
             extract_file_text("scanned_resume.pdf", empty_content)
-        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertEqual(ctx.exception.status_code, 415)
 
         # Test text file with no text
         with self.assertRaises(HTTPException) as ctx:

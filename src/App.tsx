@@ -22,7 +22,7 @@ export default function App() {
   return (
     <div id="top">
       <SkipLink />
-      <SiteHeader />
+      <SiteHeader onLoadDemo={workspace.loadDemo} onReset={workspace.resetWorkspace} />
 
       <main id="main" className="page">
         <Hero />
@@ -103,6 +103,7 @@ export default function App() {
               onRemove={workspace.removeInternship}
               onToggleEditor={workspace.toggleInternshipEditor}
               onAdd={workspace.addInternship}
+              onFileExtract={workspace.applyInternshipExtraction}
             />
           </section>
 

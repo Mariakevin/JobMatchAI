@@ -4,11 +4,11 @@
 
 ### Intelligent Internship Matching & Evidence-Backed Eligibility Assistant
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI_0.115+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/Frontend-React_18_%2B_TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Bundler-Vite_6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Tests](https://img.shields.io/badge/Tests-72%2F72_Passing-4caf50?style=flat-square&logo=githubactions&logoColor=white)](#-automated-testing--scenario-matrix)
+[![Tests](https://img.shields.io/badge/Tests-Passing-4caf50?style=flat-square&logo=githubactions&logoColor=white)](#-automated-testing--scenario-matrix)
 [![Deterministic Engine](https://img.shields.io/badge/Engine-Deterministic_Rules-orange?style=flat-square)](#-deterministic-hard-eligibility-engine)
 [![WCAG 2.2 AA](https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-1F4FD8?style=flat-square)](#-design-system)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
@@ -95,6 +95,7 @@ flowchart TD
 - Treats resume and job-posting text strictly as untrusted data (no prompt injection execution).
 - Normalizes degrees (`B.Tech`, `BCA`, `B.Sc`, `M.Tech`, `MCA`, `MBA`, `Diploma`) and academic disciplines.
 - Normalizes technical skills using a canonical alias taxonomy (`JS` → `JavaScript`, while strictly ensuring `Java` ≠ `JavaScript`).
+- Keeps role **duration**, required prior **experience**, **notice** period, and **probation** terms as distinct parsing facts rather than collapsing them into one field.
 
 ### 2. Deterministic Hard Eligibility Engine
 Evaluates explicit mandatory conditions independently from skills:
@@ -111,6 +112,9 @@ Evaluates explicit mandatory conditions independently from skills:
 ### 4. Listing Risk Indicators
 Quotes exact triggering excerpts for: application/registration fees, security/equipment deposits, paid training as a condition, unconditional/guaranteed selection claims, premature sensitive-data requests, vague organization/missing responsibilities.
 
+### 5. Side-by-Side Comparison
+Compare selected internships in a **native `<dialog>`** element (`src/components/results/ComparisonDialog.tsx`, `showModal()`); no third-party modal library.
+
 ---
 
 ## 📊 Explainable Fit Scoring Model
@@ -126,6 +130,8 @@ $$\text{Profile Fit Score} = \text{round}\left( \frac{\sum_{i \in \text{Evaluabl
 | **Project & Experience Evidence** | **25%** | Evidence that the candidate applied technologies in projects, coursework, or prior internships. |
 | **Education Relevance** | **15%** | Alignment of degree and discipline with role domain (excluding hard conditions already checked). |
 | **Practical Preference Fit** | **15%** | Alignment of work mode, location, weekly hours, duration, and minimum acceptable stipend. |
+
+**Unpaid preference is tri-state.** `unpaid_acceptable` can be *not specified*, *acceptable*, or *paid-only*. Leaving it unspecified means the unpaid-stipend aspect is **not scored** — it neither rewards nor penalizes an unpaid listing. It is only scored when the student states an explicit preference.
 
 > [!IMPORTANT]
 > **Scoring Safeguards**
@@ -175,7 +181,7 @@ source .venv/bin/activate
 python -m unittest discover -s tests
 ```
 
-The suite covers unit tests, API integration tests, end-to-end user journeys, and all **16 mandatory test scenarios**:
+The suite covers unit tests, direct in-process API tests (`tests/test_api.py` calls the endpoint functions; no live HTTP server), HTTP-level hardening tests (request-body caps, rate limiting, status codes in `tests/test_parser_edges.py` + `tests/test_hardening.py`), end-to-end workflow tests, regression tests, and all **16 mandatory test scenarios** (`tests/test_scenarios.py`):
 
 | # | Scenario | Key Assertion | Status |
 |:---:|---|---|:---:|
@@ -197,8 +203,8 @@ The suite covers unit tests, API integration tests, end-to-end user journeys, an
 | 16 | Low-Quality Scan | Clean HTTP 400/422 with guidance | ✅ |
 
 ```
-Ran 72 tests in 0.199s
-OK (72/72 tests passing)
+Ran 150+ tests
+OK
 ```
 
 ---
@@ -211,6 +217,7 @@ OK (72/72 tests passing)
 | `POST` | `/api/resume/extract` | Upload `.pdf`/`.docx`/`.txt` (≤ 5 MB); returns text + parsed `StudentProfile`. |
 | `POST` | `/api/resume/parse-text` | Parse raw resume text into structured `StudentProfile`. |
 | `POST` | `/api/internship/extract` | Parse raw posting into structured `InternshipDetail` with formal conditions. |
+| `POST` | `/api/internship/extract-file` | Upload posting `.pdf`/`.docx`/`.txt` (≤ 5 MB); returns structured `InternshipDetail` plus extracted text. |
 | `POST` | `/api/match` | Execute full deterministic matching for a profile and postings. |
 | `POST` | `/api/reanalyze` | Recalculate matches after profile edits or skill confirmations. |
 
@@ -245,11 +252,12 @@ JobMatchAI/
 ├── api/                  # FastAPI backend (parsing, eligibility, scoring, risks)
 ├── src/                  # React frontend
 │   ├── App.tsx           # Page composition + hook wiring
+│   ├── styles.css        # @import entrypoint for styles/*.css
 │   ├── styles/           # tokens, base, layout, forms, cards, results, modal
-│   ├── lib/              # api client, defaults, formatters, filter helpers
+│   ├── lib/              # api client, defaults, formatting, match filters, internship merge, report
 │   ├── hooks/            # useWorkspace (state, sequencing, abort, debounce)
-│   └── components/       # layout, ui, profile, internships, results
-├── tests/                # 72 tests (unit, API, scenarios, e2e, hardening)
+│   └── components/       # layout, ui, profile, internships, results + AnalyzeBar
+├── tests/                # 150+ tests (unit, API, scenarios, e2e, hardening, parser edges, regression)
 ├── docs/                 # Design research & system documentation
 └── ...
 ```
@@ -265,7 +273,7 @@ JobMatchAI/
 | Icons | lucide-react |
 | Backend | FastAPI, Pydantic v2, Uvicorn |
 | Document parsing | pypdf, python-docx |
-| Testing | unittest (72 tests) |
+| Testing | unittest (150+ tests; pytest-compatible) |
 
 ---
 
@@ -275,6 +283,52 @@ JobMatchAI/
 - **Untrusted Document Boundaries:** All uploaded text is parsed as data, not system instructions (prompt-injection safe).
 - **Zero Hallucination of Credentials:** Missing information results in `UNKNOWN` with clear questions to ask the employer.
 - **Privacy First:** Resumes and postings are processed in-memory. No persistent tracking or third-party ad pixels.
+
+---
+
+## 🛠️ Development
+
+### Backend
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt -r requirements-dev.txt
+```
+
+Run the test suite (150+ tests; no live server needed):
+
+```bash
+.venv/bin/python -m unittest discover -s tests
+# or
+.venv/bin/python -m pytest
+```
+
+> Note: a bare `pytest` found on `PATH` may run under a different Python
+> interpreter than `.venv`. Use `.venv/bin/python -m pytest`, or activate the
+> virtualenv first, so tests run against the same interpreter and packages.
+
+Lint (Ruff `E4/E7/E9/F`; config in `ruff.toml`):
+
+```bash
+.venv/bin/ruff check api tests
+```
+
+Type-check (mypy; config in `mypy.ini`):
+
+```bash
+.venv/bin/mypy api
+```
+
+> The Ruff and mypy configs are provided as starting points; a clean or fully error-free run is **not guaranteed**.
+
+### Frontend
+
+```bash
+npm install
+npm run build    # tsc -b && vite build
+npm run dev      # http://localhost:5173; proxies /api to http://localhost:8000
+```
 
 ---
 
