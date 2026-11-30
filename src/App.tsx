@@ -22,7 +22,7 @@ export default function App() {
   return (
     <div id="top">
       <SkipLink />
-      <SiteHeader onLoadDemo={workspace.loadDemo} onReset={workspace.resetWorkspace} />
+      <SiteHeader onReset={workspace.resetWorkspace} />
 
       <main id="main" className="page">
         <Hero />

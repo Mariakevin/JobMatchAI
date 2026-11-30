@@ -15,12 +15,7 @@ import {
   parseResumeText,
   reanalyze as reanalyzeApi,
 } from "../lib/api";
-import {
-  createDemoInternships,
-  createDemoProfile,
-  createEmptyInternship,
-  createEmptyProfile,
-} from "../lib/defaults";
+import { createEmptyInternship, createEmptyProfile } from "../lib/defaults";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
 import { mergeExtraction } from "../lib/mergeInternship";
 
@@ -155,43 +150,6 @@ export function useWorkspace() {
     }
     extractAborts.current = {};
   }, []);
-
-  const loadDemo = useCallback(() => {
-    clearInFlight();
-
-    const profile = createDemoProfile();
-    const internships = createDemoInternships();
-
-    setResumeTextState("");
-    resumeTextRef.current = "";
-    setFileName("");
-    setFileSize(null);
-    setProfileState(profile);
-    profileRef.current = profile;
-    setInternshipsState(internships);
-    internshipsRef.current = internships;
-    setAnalysisResultState(null);
-    analysisRef.current = null;
-    setExpandedCards({});
-    setActiveTab("all");
-    setShowComparison(false);
-    setEditingInternshipId(null);
-    setNewSkillInput("");
-    setResumeBusy(false);
-    setParsingText(false);
-    setAnalyzing(false);
-    setReanalyzing(false);
-    setExtractingIds({});
-    setExtractionMeta({});
-    extractionMetaRef.current = {};
-    setExtractionErrors({});
-    setError("");
-    setResumeError("");
-    setParseNotice("");
-    setTextRevision(0);
-    internshipCounter.current = 0;
-    setStatusMessage("Demo case loaded. All demo data is synthetic.");
-  }, [clearInFlight]);
 
   const resetWorkspace = useCallback(() => {
     clearInFlight();
@@ -926,7 +884,6 @@ export function useWorkspace() {
     toggleExpandCard,
     openComparison,
     closeComparison,
-    loadDemo,
     resetWorkspace,
   };
 }
