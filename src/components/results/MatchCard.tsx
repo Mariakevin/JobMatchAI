@@ -13,7 +13,7 @@ import { AuditAccordion } from "./AuditAccordion";
 import { fitPresentation } from "../../lib/format";
 import { FitScoreBox } from "./FitScoreBox";
 import { RiskAlerts } from "./RiskAlerts";
-import { Alert } from "../ui/Alert";
+import { VerdictNotice } from "./VerdictNotice";
 import { Disclosure } from "../ui/Disclosure";
 import { StatusStamp } from "../ui/StatusStamp";
 import {
@@ -68,15 +68,15 @@ export function MatchCard({
       <span className={`match-card__rail match-card__rail--${tone}`} aria-hidden="true" />
 
       {status === "NEEDS_CONFIRMATION" || fit.isProvisional ? (
-        <Alert tone="warn" title="Verification required before relying on this score">
+        <VerdictNotice tone="warn" title="Verification required before relying on this score">
           {match.eligibility.summary}
-        </Alert>
+        </VerdictNotice>
       ) : null}
 
       {status === "NOT_ELIGIBLE" ? (
-        <Alert tone="fail" title="Conclusively ineligible on stated conditions">
+        <VerdictNotice tone="fail" title="Conclusively ineligible on stated conditions">
           {match.eligibility.summary}
-        </Alert>
+        </VerdictNotice>
       ) : null}
 
       <header className="match-card__head">

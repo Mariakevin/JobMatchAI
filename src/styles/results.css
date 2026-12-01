@@ -177,13 +177,60 @@
   background: var(--info-fg);
 }
 
-.match-card > .alert {
+.match-card > .alert,
+.match-card > .verdict-note {
   margin: 0;
   padding: 10px var(--s-5) 10px calc(var(--s-5) + 4px);
   border-top: 0;
   border-right: 0;
   border-left: 0;
   border-radius: 0;
+}
+
+/* Verdict notices describe an outcome, not a system error. */
+.verdict-note {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--info-bd);
+  border-left-width: 3px;
+  border-radius: var(--r-2);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  font-size: var(--fs-13);
+}
+
+.verdict-note--warn {
+  border-color: var(--warn-bd);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.verdict-note--fail {
+  border-color: var(--fail-bd);
+  background: var(--fail-bg);
+  color: var(--fail-fg);
+}
+
+.verdict-note__icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.verdict-note__body {
+  min-width: 0;
+}
+
+.verdict-note__title {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.verdict-note__text {
+  line-height: 1.5;
 }
 
 .match-card__head {
