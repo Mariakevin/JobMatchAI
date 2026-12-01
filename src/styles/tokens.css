@@ -92,3 +92,54 @@
   --shell: 1180px;
   --header-h: 64px;
 }
+
+
+/* Dark mode: same token names; only values change. Respects the user's OS preference. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Surfaces */
+    --paper: #111315;
+    --surface: #1c1f24;
+    --surface-2: #262a31;
+    --surface-3: #323741;
+
+    /* Ink */
+    --ink: #f8f7f3;
+    --ink-2: #c7c5bd;
+    --ink-3: #9aa0ab;
+
+    /* Rules */
+    --rule: #3a4048;
+    --rule-strong: #f8f7f3;
+    --border-control: #6b7280;
+
+    /* Structural accent */
+    --accent: #6c8cff;
+    --accent-hover: #8aa0ff;
+    --accent-ink: #c6d2ff;
+    --accent-wash: #1e2a44;
+    --on-accent: #0b0d10;
+
+    /* Status */
+    --pass-fg: #4ade80;
+    --pass-bg: #0f2a1c;
+    --pass-bd: #1f4d33;
+    --warn-fg: #f0a830;
+    --warn-bg: #2a1f0a;
+    --warn-bd: #4d3a14;
+    --fail-fg: #f87171;
+    --fail-bg: #2a0f0f;
+    --fail-bd: #4d2424;
+    --info-fg: #93bbfd;
+    --info-bg: #0f1f33;
+    --info-bd: #1e3a5f;
+    --unknown-fg: #b0b4be;
+    --unknown-bg: #1e2126;
+    --unknown-bd: #3a4048;
+    --focus: #8aa0ff;
+
+    /* Shape */
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+}
