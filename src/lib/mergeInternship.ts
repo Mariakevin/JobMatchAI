@@ -25,19 +25,6 @@ const IDENTITY_FIELDS = [
   "source_url",
 ] as const;
 
-/** Fields extraction derives and a description change invalidates. */
-const DERIVED_FIELDS = [
-  "domain",
-  "responsibilities",
-  "application_deadline",
-  "eligibility_conditions",
-  "required_skills",
-  "preferred_skills",
-  "tools_and_tech",
-  "has_contradictions",
-  "contradiction_details",
-] as const;
-
 /** Fields added when criteria are extracted. */
 const CRITERIA_FIELDS = [
   "eligibility_conditions",
