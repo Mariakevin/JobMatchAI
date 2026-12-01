@@ -33,6 +33,22 @@ export default function App() {
     focusResults();
   }, [workspace.resultsFocusToken, focusResults]);
 
+  useEffect(() => {
+    const hasWork =
+      workspace.resumeText.trim().length > 0 ||
+      workspace.profile.skills.length > 0 ||
+      workspace.profile.education.some((item) => item.degree.trim().length > 0) ||
+      workspace.internships.some((item) => item.title.trim().length > 0 || item.description.trim().length > 0) ||
+      workspace.analysisResult !== null;
+    if (!hasWork) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [workspace.resumeText, workspace.profile, workspace.internships, workspace.analysisResult]);
+
   return (
     <div id="top">
       <SkipLink />
@@ -119,6 +135,16 @@ export default function App() {
               onAdd={workspace.addInternship}
               onFileExtract={workspace.applyInternshipExtraction}
             />
+            {workspace.removedInternship ? (
+              <Alert tone="info" title="Removed posting" className="workspace-alert">
+                <span>
+                  Removed “{workspace.removedInternship.item.title.trim() || "untitled role"}”.{" "}
+                </span>
+                <Button variant="ghost" size="sm" onClick={workspace.undoRemoveInternship}>
+                  Undo
+                </Button>
+              </Alert>
+            ) : null}
           </section>
 
           {workspace.error ? (
@@ -155,6 +181,8 @@ export default function App() {
               onToggleCard={workspace.toggleExpandCard}
               onCorrect={workspace.correctSkill}
               onOpenComparison={workspace.openComparison}
+              stale={workspace.analysisStale}
+              onReRun={() => { void workspace.analyze(); }}
             />
           </div>
         ) : null}

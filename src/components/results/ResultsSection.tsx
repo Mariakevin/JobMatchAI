@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { FilterTabs } from "./FilterTabs";
 import { MatchCard } from "./MatchCard";
+import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SectionHeading } from "../layout/SectionHeading";
@@ -35,6 +36,8 @@ type ResultsSectionProps = {
   onToggleCard: (id: string) => void;
   onCorrect: (skillName: string, action: SkillCorrectionAction) => void;
   onOpenComparison: () => void;
+  stale?: boolean;
+  onReRun?: () => void;
 };
 
 function Stat({
@@ -71,12 +74,24 @@ export function ResultsSection({
   onToggleCard,
   onCorrect,
   onOpenComparison,
+  stale = false,
+  onReRun,
 }: ResultsSectionProps) {
   const matches = result.matches ?? [];
   const indexById = new Map(internships.map((item, index) => [item.id, index]));
 
   return (
     <section className="results" id="results" aria-labelledby="results-title" tabIndex={-1}>
+      {stale ? (
+        <Alert tone="warn" title="Profile changed — re-run analysis" className="results-stale">
+          The matchboard below reflects earlier inputs.{" "}
+          {onReRun ? (
+            <button type="button" className="btn btn--sm btn--secondary" onClick={onReRun}>
+              Re-run analysis
+            </button>
+          ) : null}
+        </Alert>
+      ) : null}
       <SectionHeading
         id="results-title"
         index="03"

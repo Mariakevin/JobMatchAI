@@ -91,7 +91,7 @@ async def limit_request_body_size(request: Request, call_next: Any) -> Any:
 
 RATE_LIMIT_METHODS = frozenset({"POST", "PUT", "DELETE"})
 RATE_LIMIT_PREFIX = "/api/"
-RATE_LIMIT_EXEMPT_PATHS = frozenset({"/api/health"})
+RATE_LIMIT_EXEMPT_PATHS = frozenset({"/api/health", "/health"})
 RATE_LIMIT_WINDOW_SECONDS = 60.0
 DEFAULT_RATE_LIMIT_PER_MIN = 120
 MAX_TRACKED_RATE_LIMIT_KEYS = 4096
@@ -290,6 +290,11 @@ async def handle_unexpected_exception(request: Request, exc: Exception) -> JSONR
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": "0.2.0"}
+
+
+@app.get("/health")
+def health_alias() -> dict[str, str]:
+    return health()
 
 
 @app.post("/api/resume/extract")

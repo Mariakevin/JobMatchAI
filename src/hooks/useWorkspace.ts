@@ -50,6 +50,8 @@ export function useWorkspace() {
   ]);
 
   const [analysisResult, setAnalysisResultState] = useState<MatchResponse | null>(null);
+  const [analysisStale, setAnalysisStale] = useState(false);
+  const [removedInternship, setRemovedInternship] = useState<{ item: InternshipDetail; index: number } | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<MatchTab>("all");
   const [showComparison, setShowComparison] = useState(false);
@@ -98,8 +100,7 @@ export function useWorkspace() {
     analysisSeq.current += 1;
     analysisAbort.current?.abort();
     analysisAbort.current = null;
-    analysisRef.current = null;
-    setAnalysisResultState(null);
+    setAnalysisStale(true);
     setAnalyzing(false);
     setReanalyzing(false);
     setError("");
@@ -122,6 +123,10 @@ export function useWorkspace() {
   }, []);
 
   const resetWorkspace = useCallback(() => {
+    if (typeof window !== "undefined" &&
+      !window.confirm("Reset the workspace? This erases your resume, profile, postings, and results.")) {
+      return;
+    }
     clearInFlight();
 
     const profile = createEmptyProfile();
@@ -137,6 +142,8 @@ export function useWorkspace() {
     internshipsRef.current = internships;
     setAnalysisResultState(null);
     analysisRef.current = null;
+    setAnalysisStale(false);
+    setRemovedInternship(null);
     setExpandedCards({});
     setActiveTab("all");
     setShowComparison(false);
@@ -178,6 +185,7 @@ export function useWorkspace() {
       if (requestId !== analysisSeq.current) return;
       analysisRef.current = data;
       setAnalysisResultState(data);
+      setAnalysisStale(false);
       setExpandedCards((prev) => {
         const firstId = data.matches?.[0]?.internship_id;
         if (!firstId || prev[firstId]) return prev;
@@ -191,7 +199,7 @@ export function useWorkspace() {
     } catch (err) {
       if (requestId !== analysisSeq.current || isAbortError(err)) return;
       setError(getErrorMessage(err));
-      setStatusMessage("Re-analysis failed — existing results were cleared.");
+      setStatusMessage("Re-analysis failed.");
     } finally {
       if (requestId === analysisSeq.current) setReanalyzing(false);
     }
@@ -520,11 +528,16 @@ export function useWorkspace() {
 
   const removeInternship = useCallback(
     (id: string) => {
-      if (internshipsRef.current.length <= 1) return;
+      const current = internshipsRef.current;
+      if (current.length <= 1) return;
       extractAborts.current[id]?.abort();
       delete extractAborts.current[id];
 
-      const next = internshipsRef.current.filter((item) => item.id !== id);
+      const index = current.findIndex((item) => item.id === id);
+      const removed = current.find((item) => item.id === id);
+      if (removed) setRemovedInternship({ item: removed, index });
+
+      const next = current.filter((item) => item.id !== id);
       internshipsRef.current = next;
       setInternshipsState(next);
       setExtractingIds((prev) => {
@@ -544,6 +557,17 @@ export function useWorkspace() {
     },
     [invalidateAnalysis],
   );
+
+  const undoRemoveInternship = useCallback(() => {
+    if (!removedInternship) return;
+    const next = [...internshipsRef.current];
+    const insertAt = Math.min(Math.max(0, removedInternship.index), next.length);
+    next.splice(insertAt, 0, removedInternship.item);
+    internshipsRef.current = next;
+    setInternshipsState(next);
+    setRemovedInternship(null);
+    invalidateAnalysis();
+  }, [removedInternship, invalidateAnalysis]);
 
   const extractInternshipCriteria = useCallback(
     async (id: string) => {
@@ -670,9 +694,8 @@ export function useWorkspace() {
 
     setAnalyzing(true);
     setError("");
-    setAnalysisResultState(null);
     analysisAbort.current = controller;
-    analysisRef.current = null;
+    setAnalysisStale(true);
     setStatusMessage(
       `Analyzing ${actionable.length} posting${actionable.length === 1 ? "" : "s"}…`,
     );
@@ -742,6 +765,7 @@ export function useWorkspace() {
 
       analysisRef.current = data;
       setAnalysisResultState(data);
+      setAnalysisStale(false);
       setActiveTab("all");
       setExpandedCards(
         data.matches?.[0] ? { [data.matches[0].internship_id]: true } : {},
@@ -846,6 +870,9 @@ export function useWorkspace() {
     isReadyToAnalyze,
     educationMissing,
     analyzeBlockedReason,
+    analysisStale,
+    removedInternship,
+    undoRemoveInternship,
     resultsFocusToken,
     filteredMatches,
     tabCounts,

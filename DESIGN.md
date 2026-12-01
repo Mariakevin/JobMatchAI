@@ -58,6 +58,12 @@ typography:
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: "0.08em"
+  label-sm:
+    fontFamily: "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.5625rem"
+    fontWeight: 500
+    lineHeight: 1.35
+    letterSpacing: "0.08em"
   data:
     fontFamily: "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.8125rem"

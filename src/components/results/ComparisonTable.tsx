@@ -5,6 +5,7 @@ import {
   eligibilityLabel,
   eligibilityTone,
   formatConditionValue,
+  scoreBand,
   formatDuration,
   formatStipend,
   formatWorkMode,
@@ -94,12 +95,24 @@ export function ComparisonTable({ result, internships }: ComparisonTableProps) {
             <th scope="row">Fit score</th>
             {matches.map((match) => (
               <td key={match.internship_id} className="mono">
-                {match.fit_score.score !== null && match.fit_score.score !== undefined
-                  ? `${match.fit_score.score} / 100`
-                  : "—"}
-                {match.fit_score.is_provisional ? (
-                  <span className="comparison-table__note"> · provisional</span>
-                ) : null}
+                {(() => {
+                  const band = scoreBand(match.fit_score.score, {
+                    isProvisional: match.fit_score.is_provisional,
+                    coverage: match.fit_score.coverage_percentage,
+                    label: match.fit_score.label,
+                  });
+                  return (
+                    <>
+                      {band.showScore ? `${band.score} / 100` : "—"}
+                      {!band.showScore && match.fit_score.is_provisional ? (
+                        <span className="comparison-table__note"> {band.label}</span>
+                      ) : null}
+                      {band.showScore && match.fit_score.is_provisional ? (
+                        <span className="comparison-table__note"> · provisional</span>
+                      ) : null}
+                    </>
+                  );
+                })()}
               </td>
             ))}
           </tr>

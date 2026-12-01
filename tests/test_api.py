@@ -10,6 +10,7 @@ from api.main import (
     InternshipInput,
     LegacyMatchRequest,
     health,
+    health_alias,
     parse_resume_text,
     extract_internship_details,
     match,
@@ -23,6 +24,10 @@ from api.models import StudentProfile, InternshipDetail
 
 
 class ApiUnitTests(unittest.TestCase):
+    def test_health_alias_endpoint(self):
+        res = health_alias()
+        self.assertEqual(res, {"status": "ok", "version": "0.2.0"})
+
     def test_health_endpoint(self):
         res = health()
         self.assertEqual(res["status"], "ok")
