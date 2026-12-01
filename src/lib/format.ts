@@ -9,6 +9,9 @@ import type {
 
 export type Tone = "pass" | "warn" | "fail" | "info" | "unknown" | "neutral";
 
+/** Single coverage floor; below it a provisional score is suppressed. */
+export const COVERAGE_PROVISIONAL_THRESHOLD = 60;
+
 const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 export function formatNumber(value: number): string {
@@ -235,7 +238,7 @@ export function scoreBand(
 
   // A provisional score is never presented as a confident fit band, and below a
   // 60% coverage floor the dominant number is suppressed.
-  if (provisional && coverage < 60) {
+  if (provisional && coverage < COVERAGE_PROVISIONAL_THRESHOLD) {
     return { label: "Not enough evidence", tone: "warn", score: null, showScore: false };
   }
 

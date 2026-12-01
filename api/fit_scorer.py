@@ -126,6 +126,9 @@ def _norm_bound_date(
     return (year, month, day)
 
 
+COVERAGE_PROVISIONAL_THRESHOLD = 60.0
+
+
 def calculate_practical_fit(
     profile: StudentProfile,
     internship_mode: WorkMode,
@@ -442,7 +445,7 @@ def calculate_fit_score(
     normalized_score = round(weighted_sum / total_evaluable_weight)
 
     is_provisional = (eligibility_status == OverallEligibility.NEEDS_CONFIRMATION) or (
-        coverage_pct < 70.0
+        coverage_pct < COVERAGE_PROVISIONAL_THRESHOLD
     )
 
     label = "Profile fit"
