@@ -1,6 +1,12 @@
 import re
 from typing import Optional
 
+from api.parsing.practical_terms import (
+    extract_duration_and_hours,
+    extract_stipend_and_compensation,
+)
+from api.parsing.text import _first_active_excerpt, _first_non_negated
+
 from api.models import (
     EligibilityCondition,
     InternshipDetail,
@@ -9,7 +15,6 @@ from api.models import (
 )
 from api.taxonomy import (
     SKILL_ALIASES,
-    normalize_currency,
     normalize_degree,
     normalize_discipline,
 )
@@ -115,14 +120,6 @@ def extract_skills_from_text(text: str) -> tuple[list[str], list[str]]:
     return sorted(list(required)), sorted(list(preferred))
 
 
-def _first_non_negated(pattern: str, text: str) -> Optional[re.Match[str]]:
-    for match in re.finditer(pattern, text):
-        prefix = text[max(0, match.start() - 25) : match.start()]
-        if not re.search(r"(?i)\b(?:not|no|never|without)\b", prefix):
-            return match
-    return None
-
-
 def _mode_from_fragment(fragment: str) -> WorkMode:
     lower = fragment.casefold()
 
@@ -195,294 +192,9 @@ MONEY_PATTERN = re.compile(
     r"|(?P<period_bare>total|lump\s+sum))?",
     re.IGNORECASE,
 )
-EXCLUDED_STIPEND_CONTEXT = re.compile(
-    r"(?i)\b(?:fee|deposit|registration|application|processing|"
-    r"training|security|equipment|insurance)\b"
-)
-
-
-# ---------------------------------------------------------------------------
-# Stipend extraction
-# ---------------------------------------------------------------------------
-
-# Currency markers before or after an amount.
-CURRENCY_TOKEN = r"(?:\$|₹|€|£|\b(?:usd|inr|eur|gbp|rs\.?|rupees?|pounds?)\b)"
-CURRENCY_POST_TOKEN = r"(?:\b(?:usd|inr|eur|gbp|rs\.?|rupees?|pounds?)\b)"
-NUMBER_TOKEN = r"[0-9][0-9,]*(?:\.[0-9]+)?"
-RANGE_SEPARATOR = r"(?:-|\u2013|\u2014|\bto\b|\bthrough\b)"
-
-# A numeric range within a clause (one figure, lower bound returned later).
-RANGE_PATTERN = re.compile(
-    r"(?P<cur_pre1>" + CURRENCY_TOKEN + r")?\s*"
-    r"(?P<num1>" + NUMBER_TOKEN + r")(?P<k1>[kK])?"
-    r"\s*" + RANGE_SEPARATOR + r"\s*"
-    r"(?P<cur_pre2>" + CURRENCY_TOKEN + r")?\s*"
-    r"(?P<num2>" + NUMBER_TOKEN + r")(?P<k2>[kK])?"
-    r"\s*(?P<cur_post>" + CURRENCY_POST_TOKEN + r")?",
-    re.IGNORECASE,
-)
-
-# A single amount occurrence with optional currency markers.
-AMOUNT_PATTERN = re.compile(
-    r"(?P<cur_pre>" + CURRENCY_TOKEN + r")?\s*"
-    r"(?P<num>" + NUMBER_TOKEN + r")(?P<k>[kK])?"
-    r"\s*(?P<cur_post>" + CURRENCY_POST_TOKEN + r")?",
-    re.IGNORECASE,
-)
-
-# The clause must name the figure as stipend/salary/pay for a bare amount.
-STIPEND_NAMING_PATTERN = re.compile(r"(?i)\b(?:stipend|salary|pay)\b")
-
-# Period evidence (per month / monthly / weekly / etc.).
-PERIOD_HOUR_RE = re.compile(
-    r"(?i)(?:per|/|-)\s*(?:hour|hr)\b|\bhourly\b|\bper\s+hour\b"
-)
-PERIOD_WEEK_RE = re.compile(
-    r"(?i)(?:per|/|-)\s*(?:week|wk)\b|\bweekly\b|\bper\s+week\b|\b(?:a|each)\s+week\b"
-)
-PERIOD_YEAR_RE = re.compile(
-    r"(?i)(?:per|/|-)\s*(?:year|yr)\b|\byearly\b|\bannually\b|\bper\s+year\b|\b(?:a|each)\s+year\b"
-)
-PERIOD_TOTAL_RE = re.compile(
-    r"(?i)(?:per|/|-)\s*(?:total|lump)\b|\btotal\b|\blump\s+sum\b"
-)
-PERIOD_MONTH_RE = re.compile(
-    r"(?i)(?:per|/|-)\s*(?:month|mo)\b|\bmonthly\b|\bper\s+month\b|\b(?:a|each)\s+month\b"
-)
-
-YEAR_RANGE_MIN = 1900
-YEAR_RANGE_MAX = 2100
-
-
-# Sentence boundaries; a period inside a number (decimal) is not a boundary.
-def _split_clauses(text: str) -> list[str]:
-    clauses: list[str] = []
-    start = 0
-    n = len(text)
-    for i, ch in enumerate(text):
-        if ch in ";!?\n":
-            clauses.append(text[start:i])
-            start = i + 1
-        elif ch == ".":
-            prev_digit = i > 0 and text[i - 1].isdigit()
-            next_digit = i + 1 < n and text[i + 1].isdigit()
-            if prev_digit and next_digit:
-                continue
-            clauses.append(text[start:i])
-            start = i + 1
-    clauses.append(text[start:])
-    return [c for c in clauses if c.strip()]
-
-
-def _parse_amount(raw: str, k_suffix: Optional[str]) -> Optional[float]:
-    cleaned = (raw or "").replace(",", "").strip()
-    if not cleaned:
-        return None
-    try:
-        value = float(cleaned)
-    except ValueError:
-        return None
-    if k_suffix:
-        value *= 1000.0
-    return value
-
-
-def _is_year_number(value: float, raw: str) -> bool:
-    """True when a bare number is really a year (1900-2100)."""
-    if "." in raw or "," in raw:
-        return False
-    return YEAR_RANGE_MIN <= value <= YEAR_RANGE_MAX and float(int(value)) == value
-
-
-def _norm_period(p_raw: Optional[str]) -> str:
-    p_raw = (p_raw or "").lower()
-    if "hr" in p_raw or "hour" in p_raw:
-        return "hourly"
-    if "wk" in p_raw or "week" in p_raw:
-        return "weekly"
-    if "yr" in p_raw or "year" in p_raw or "annual" in p_raw:
-        return "yearly"
-    if "total" in p_raw or "lump" in p_raw:
-        return "total"
-    return "monthly"
-
-
-def _detect_period(clause: str) -> Optional[str]:
-    """Return detected period keyword in clause, or None."""
-    if PERIOD_HOUR_RE.search(clause):
-        return "hourly"
-    if PERIOD_WEEK_RE.search(clause):
-        return "weekly"
-    if PERIOD_YEAR_RE.search(clause):
-        return "yearly"
-    if PERIOD_TOTAL_RE.search(clause):
-        return "total"
-    if PERIOD_MONTH_RE.search(clause):
-        return "monthly"
-    return None
-
-
-def _period_for_match(clause: str, end_pos: int) -> str:
-    """Period attached to a match, else clause-level period, else monthly."""
-    rest = clause[end_pos : end_pos + 32]
-    attached = re.match(
-        r"\s*(?:(?:per|/|-)\s*(?P<p1>month|mo|week|wk|hour|hr|year|yr|total|lump\s+sum)\b"
-        r"|\b(?P<p2>monthly|weekly|hourly|yearly|annually)\b)",
-        rest,
-        re.IGNORECASE,
-    )
-    if attached:
-        return _norm_period(attached.group("p1") or attached.group("p2"))
-    detected = _detect_period(clause)
-    if detected:
-        return detected
-    return "monthly"
-
-
-def _period_evidence(clause: str, end_pos: int) -> bool:
-    rest = clause[end_pos : end_pos + 32]
-    if re.match(
-        r"\s*(?:(?:per|/|-)\s*(?:month|mo|week|wk|hour|hr|year|yr|total|lump\s+sum)\b"
-        r"|\b(?:monthly|weekly|hourly|yearly|annually)\b)",
-        rest,
-        re.IGNORECASE,
-    ):
-        return True
-    return _detect_period(clause) is not None
-
-
-def _currency_token(token: Optional[str]) -> Optional[str]:
-    if token is None:
-        return None
-    cleaned = token.strip()
-    if not cleaned:
-        return None
-    return cleaned
-
-
-def extract_stipend_and_compensation(
-    text: str,
-) -> tuple[Optional[float], str, str, bool, bool, list[str]]:
-    lower = text.casefold()
-    contradictions: list[str] = []
-
-    is_unpaid = bool(
-        re.search(
-            r"\b(?:unpaid|non-?paid|volunteer|no stipend|without stipend|0 stipend)\b",
-            lower,
-        )
-    )
-
-    amount: Optional[float] = None
-    currency = "USD"
-    period = "monthly"
-    disclosed = False
-    amounts_found: list[tuple[float, str]] = []
-
-    def record(val: float, cur: str, p: str, prefix: str) -> None:
-        nonlocal amount, currency, period, disclosed
-        # Fee/deposit/training amounts are costs, never stipends. Restrict the
-        # exclusion check to the current clause prefix.
-        if EXCLUDED_STIPEND_CONTEXT.search(prefix):
-            return
-        key = f"{cur} {val} / {p}"
-        amounts_found.append((val, key))
-        if amount is None:
-            amount = val
-            currency = cur
-            period = p
-            disclosed = True
-
-    for clause in _split_clauses(text):
-        clause_has_stipend_naming = bool(STIPEND_NAMING_PATTERN.search(clause))
-
-        # 1. Ranges within a clause are a single figure (lower bound).
-        range_spans: list[tuple[int, int]] = []
-        for m in RANGE_PATTERN.finditer(clause):
-            num1_raw = m.group("num1")
-            num2_raw = m.group("num2")
-            v1 = _parse_amount(num1_raw, m.group("k1"))
-            v2 = _parse_amount(num2_raw, m.group("k2"))
-            range_spans.append((m.start(), m.end()))
-            if v1 is None or v2 is None:
-                continue
-            cur_token = (
-                _currency_token(m.group("cur_pre1"))
-                or _currency_token(m.group("cur_pre2"))
-                or _currency_token(m.group("cur_post"))
-            )
-            has_currency = cur_token is not None
-            prefix = clause[: m.start()]
-            if EXCLUDED_STIPEND_CONTEXT.search(prefix):
-                continue
-            # Bare ranges need stipend naming + period, and no year endpoints.
-            if not has_currency:
-                if not clause_has_stipend_naming:
-                    continue
-                if _is_year_number(v1, num1_raw) or _is_year_number(v2, num2_raw):
-                    continue
-                if not _period_evidence(clause, m.end()):
-                    continue
-            cur = normalize_currency(cur_token or "USD")
-            p = _period_for_match(clause, m.end())
-            lower_bound = min(v1, v2)
-            record(lower_bound, cur, p, prefix)
-
-        def inside_range(start: int, end: int) -> bool:
-            return any(
-                s <= start < e or s < end <= e or (s >= start and e <= end)
-                for s, e in range_spans
-            )
-
-        # 2. Single amounts (skipping those inside a detected range).
-        for m in AMOUNT_PATTERN.finditer(clause):
-            if inside_range(m.start(), m.end()):
-                continue
-            num_raw = m.group("num")
-            val = _parse_amount(num_raw, m.group("k"))
-            if val is None:
-                continue
-            cur_token = _currency_token(m.group("cur_pre")) or _currency_token(
-                m.group("cur_post")
-            )
-            has_currency = cur_token is not None
-            prefix = clause[: m.start()]
-            if EXCLUDED_STIPEND_CONTEXT.search(prefix):
-                continue
-            if not has_currency:
-                # Bare number: only accept in a stipend/salary/pay clause WITH a
-                # period, and never treat years (1900-2100) as amounts.
-                if not clause_has_stipend_naming:
-                    continue
-                if _is_year_number(val, num_raw):
-                    continue
-                if not _period_evidence(clause, m.end()):
-                    continue
-            cur = normalize_currency(cur_token or "USD")
-            p = _period_for_match(clause, m.end())
-            record(val, cur, p, prefix)
-
-    if is_unpaid and amount is not None and amount > 0:
-        contradictions.append(
-            f"Listing states both 'unpaid' and specifies a stipend of {currency} {amount}."
-        )
-
-    if len(set(a[1] for a in amounts_found)) > 1:
-        details = ", ".join(sorted(set(a[1] for a in amounts_found)))
-        contradictions.append(
-            f"Multiple inconsistent stipend amounts mentioned: {details}"
-        )
-
-    if not is_unpaid and amount is None:
-        disclosed = False
-
-    return amount, currency, period, disclosed, is_unpaid, contradictions
-
-
 # A months/weeks figure is only the internship's duration when the local
 # context is actually about the engagement. These patterns deliberately exclude
 # figures that describe experience, notice periods, probation, or contracts.
-from api.parsing.practical_terms import extract_duration_and_hours  # noqa: E402
 
 KEYWORD_MARKS_PATTERN = re.compile(
     r"\b(?:minimum\s+)?(?:cgpa|gpa|aggregate|marks|percentage)\s*"
@@ -842,7 +554,6 @@ def extract_formal_eligibility_conditions(text: str) -> list[EligibilityConditio
     return conditions
 
 
-NEGATION_PATTERN = re.compile(r"(?i)\b(?:no|not|never|without|zero)\b")
 FEE_BLOCK_PATTERN = re.compile(
     r"([^.!?\n]*?\b(?:application\s+fee|registration\s+fee|fee\s+to\s+apply|"
     r"exam\s+fee|processing\s+fee|pay\s+to\s+apply)\b[^.!?\n]*)",
@@ -879,27 +590,6 @@ GUARANTEE_KEYWORD_PATTERN = re.compile(
     r"(?i)\b(?:100%\s+guaranteed|guaranteed\s+selection|guaranteed\s+job|"
     r"direct\s+selection\s+without\s+interview)\b"
 )
-
-
-def _is_negated_before(text: str, position: int) -> bool:
-    prefix = text[max(0, position - 30) : position]
-    return bool(NEGATION_PATTERN.search(prefix))
-
-
-def _first_active_excerpt(
-    block_pattern: re.Pattern[str],
-    keyword_pattern: re.Pattern[str],
-    text: str,
-) -> Optional[str]:
-    for match in block_pattern.finditer(text):
-        excerpt = match.group(1).strip()
-        keyword = keyword_pattern.search(excerpt)
-        if keyword is None:
-            continue
-        if _is_negated_before(excerpt, keyword.start()):
-            continue
-        return excerpt
-    return None
 
 
 def analyze_listing_risks(text: str) -> list[RiskIndicator]:
