@@ -20,7 +20,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .brand__mark {
@@ -272,6 +272,11 @@
   border-top: 2px solid var(--ink);
 }
 
+.section-heading__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .section-heading__index {
   display: block;
   color: var(--ink-3);
@@ -393,7 +398,7 @@
   }
 
   .hero h1 {
-    font-size: var(--fs-28);
+    font-size: var(--fs-32);
   }
 
   .site-header__meta {
@@ -418,7 +423,7 @@
   }
 
   .hero h1 {
-    font-size: var(--fs-28);
+    font-size: var(--fs-32);
     letter-spacing: -0.03em;
   }
 

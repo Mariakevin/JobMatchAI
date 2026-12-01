@@ -85,6 +85,7 @@
   margin-bottom: var(--s-4);
   border-bottom: 2px solid var(--ink);
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .filter-tab {
@@ -107,6 +108,10 @@
 .filter-tab:hover {
   background: var(--surface-2);
   color: var(--ink);
+}
+
+.filter-tab:active {
+  background: var(--surface-2);
 }
 
 .filter-tab.is-active {
@@ -684,7 +689,7 @@
 }
 
 .table-action {
-  min-height: 26px;
+  min-height: 36px;
   margin: 0 4px 4px 0;
   padding: 3px 8px;
   border: 1px solid var(--border-control);

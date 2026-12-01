@@ -329,6 +329,14 @@
   height: 28px;
 }
 
+/* Expand the tap area of the compact ledger remove button to the 44pt minimum. */
+.condition-row .icon-btn::after {
+  top: -8px;
+  right: -8px;
+  bottom: -8px;
+  left: -8px;
+}
+
 .conditions-panel__skills {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -390,6 +398,11 @@
   margin-left: auto;
   color: var(--ink-3);
   font-size: var(--fs-11);
+}
+
+.add-role:active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
 }
 
 .limit-note {

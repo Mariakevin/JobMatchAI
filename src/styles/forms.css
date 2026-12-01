@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--border-control);
   border-radius: var(--r-2);
@@ -16,11 +16,16 @@
   transition:
     background-color var(--dur-1) var(--ease),
     border-color var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease);
+    color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn--sm {
-  min-height: 30px;
+  min-height: 36px;
   padding: 0 10px;
   font-size: var(--fs-12);
 }
@@ -71,6 +76,7 @@
 }
 
 .icon-btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -84,9 +90,24 @@
     color var(--dur-1) var(--ease);
 }
 
+/* Expand the tap area of small icon buttons to the 44pt minimum. */
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  bottom: -6px;
+  left: -6px;
+  border-radius: var(--r-2);
+}
+
 .icon-btn:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--ink);
+}
+
+.icon-btn:active:not(:disabled) {
+  background: var(--surface-3);
 }
 
 .icon-btn:disabled {
@@ -139,7 +160,7 @@
 
 .input,
 .select {
-  height: 38px;
+  min-height: 44px;
   padding: 0 10px;
 }
 
@@ -252,7 +273,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--border-control);
   border-radius: var(--r-2);
@@ -651,7 +672,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--rule);
   border-radius: var(--r-2);
@@ -664,6 +685,10 @@
 }
 
 .disclosure:hover {
+  background: var(--surface-3);
+}
+
+.disclosure:active {
   background: var(--surface-3);
 }
 
@@ -780,6 +805,14 @@
 .skill-stamp__remove {
   width: 24px;
   height: 24px;
+}
+
+/* Expand the tap area of the compact skill-stamp remove button to the 44pt minimum. */
+.skill-stamp__remove::after {
+  top: -10px;
+  right: -10px;
+  bottom: -10px;
+  left: -10px;
 }
 
 .add-skill {
