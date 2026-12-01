@@ -76,6 +76,8 @@ export function useWorkspace() {
     extractionMetaRef,
     setExtractionMeta,
     resetAnalysis,
+    restoredNoticeCount,
+    dismissRestoredNotice,
   } = useAnalysis({
     internshipsRef,
     setInternshipsState,
@@ -244,6 +246,8 @@ export function useWorkspace() {
     removedInternship,
     undoRemoveInternship,
     resultsFocusToken,
+    restoredNoticeCount,
+    dismissRestoredNotice,
     filteredMatches,
     tabCounts,
 

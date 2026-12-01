@@ -250,6 +250,47 @@
   margin: 0;
 }
 
+/* Optional, derivation-friendly fields stay out of the paste-first path. */
+.posting-terms {
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--rule);
+}
+
+.posting-terms__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 2px;
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+  cursor: pointer;
+  list-style: none;
+}
+
+.posting-terms__summary::-webkit-details-marker {
+  display: none;
+}
+
+.posting-terms__meta {
+  color: var(--ink-3);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.posting-terms__chevron {
+  margin-left: auto;
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.posting-terms[open] .posting-terms__chevron {
+  transform: rotate(180deg);
+}
+
+.posting-terms__body {
+  margin: var(--s-3) 0 0;
+}
+
 /* ---------- Extracted preview ---------- */
 .extracted-preview {
   display: grid;

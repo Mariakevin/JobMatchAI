@@ -59,6 +59,9 @@ export function useAnalysis({
         }.`
       : "",
   );
+  const [restoredNoticeCount, setRestoredNoticeCount] = useState<number | null>(() =>
+    restoredAnalysis ? restoredAnalysis.result.matches.length : null,
+  );
   const [resultsFocusToken, setResultsFocusToken] = useState(0);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(() => {
     const firstId = restoredAnalysis?.result.matches?.[0]?.internship_id;
@@ -80,7 +83,10 @@ export function useAnalysis({
     setAnalyzing(false);
     setReanalyzing(false);
     setError("");
+    setRestoredNoticeCount(null);
   }, [analysisSeq, analysisAbort]);
+
+  const dismissRestoredNotice = useCallback(() => setRestoredNoticeCount(null), []);
 
   const runReanalysis = useCallback(
     async (nextProfile: StudentProfile) => {
@@ -94,6 +100,7 @@ export function useAnalysis({
 
       setReanalyzing(true);
       setError("");
+      setRestoredNoticeCount(null);
       setStatusMessage("Re-analyzing with your skill correction…");
 
       try {
@@ -154,6 +161,7 @@ export function useAnalysis({
 
     setAnalyzing(true);
     setError("");
+    setRestoredNoticeCount(null);
     analysisAbort.current = controller;
     setAnalysisStale(true);
     setStatusMessage(`Analyzing ${actionable.length} posting${actionable.length === 1 ? "" : "s"}…`);
@@ -306,6 +314,7 @@ export function useAnalysis({
     setAnalyzing(false);
     setReanalyzing(false);
     setError("");
+    setRestoredNoticeCount(null);
     setExtractionMeta({});
     extractionMetaRef.current = {};
     setExpandedCards({});
@@ -339,6 +348,8 @@ export function useAnalysis({
     statusMessage,
     setStatusMessage,
     resultsFocusToken,
+    restoredNoticeCount,
+    dismissRestoredNotice,
     expandedCards,
     activeTab,
     showComparison,

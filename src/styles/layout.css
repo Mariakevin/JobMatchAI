@@ -91,6 +91,44 @@
 }
 
 /* ---------- Hero ---------- */
+.restore-banner {
+  border-bottom: 1px solid var(--info-bd);
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+}
+
+.restore-banner__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding-block: 6px;
+}
+
+.restore-banner__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-13);
+}
+
+.restore-banner__text svg {
+  flex: 0 0 auto;
+}
+
+.restore-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.restore-banner .btn--ghost:hover:not(:disabled) {
+  background: var(--info-bg);
+}
+
 .hero {
   border-bottom: 1px solid var(--rule);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { RefreshCw, Upload } from "lucide-react";
+import { ChevronDown, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "../ui/Button";
 import { CheckboxPill } from "../ui/CheckboxPill";
@@ -75,6 +75,16 @@ export function InternshipFields({
   const periodOptions = STIPEND_PERIODS.includes(stipendPeriod)
     ? STIPEND_PERIODS
     : [...STIPEND_PERIODS, stipendPeriod];
+
+  const filledTermCount = [
+    internship.start_date,
+    internship.work_mode !== "any" ? internship.work_mode : "",
+    internship.location,
+    internship.duration_months,
+    internship.weekly_hours,
+    internship.stipend_amount,
+    internship.is_unpaid ? "unpaid" : "",
+  ].filter(Boolean).length;
 
   useEffect(() => {
     return () => {
@@ -239,167 +249,176 @@ export function InternshipFields({
         />
       </Field>
 
-      <fieldset className="fieldset">
-        <legend className="fieldset__legend">Posting terms</legend>
-        <div className="field-grid">
-          <Field htmlFor={`${prefix}-start-date`} label="Start date">
-            <input
-              id={`${prefix}-start-date`}
-              className="input mono"
-              type="date"
-              value={internship.start_date ?? ""}
-              onChange={(event) =>
-                onFieldChange(
-                  internship.id,
-                  "start_date",
-                  event.target.value === "" ? null : event.target.value,
-                )
-              }
-            />
-          </Field>
-
-          <div className="field-row">
-            <Field htmlFor={`${prefix}-work-mode`} label="Work mode">
-              <select
-                id={`${prefix}-work-mode`}
-                className="select"
-                value={internship.work_mode}
-                onChange={(event) =>
-                  onFieldChange(internship.id, "work_mode", event.target.value as WorkMode)
-                }
-              >
-                <option value="any">Any</option>
-                <option value="remote">Remote</option>
-                <option value="hybrid">Hybrid</option>
-                <option value="on-site">On-site</option>
-              </select>
-            </Field>
-
-            <Field htmlFor={`${prefix}-location`} label="Location">
+      <details className="posting-terms">
+        <summary className="posting-terms__summary">
+          <span className="posting-terms__title">Posting terms</span>
+          <span className="posting-terms__meta mono">
+            {filledTermCount > 0 ? `${filledTermCount} SET · OPTIONAL` : "OPTIONAL"}
+          </span>
+          <ChevronDown className="posting-terms__chevron" size={16} aria-hidden="true" />
+        </summary>
+        <fieldset className="fieldset posting-terms__body">
+          <legend className="sr-only">Posting terms</legend>
+          <div className="field-grid">
+            <Field htmlFor={`${prefix}-start-date`} label="Start date">
               <input
-                id={`${prefix}-location`}
-                className="input"
-                value={internship.location}
-                onChange={(event) =>
-                  onFieldChange(internship.id, "location", event.target.value)
-                }
-                placeholder="Not extracted — enter location"
-              />
-            </Field>
-          </div>
-
-          <div className="field-row">
-            <Field htmlFor={`${prefix}-duration`} label="Duration (months)">
-              <input
-                id={`${prefix}-duration`}
+                id={`${prefix}-start-date`}
                 className="input mono"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={internship.duration_months ?? ""}
+                type="date"
+                value={internship.start_date ?? ""}
                 onChange={(event) =>
                   onFieldChange(
                     internship.id,
-                    "duration_months",
-                    parseDurationMonths(event.target.value),
+                    "start_date",
+                    event.target.value === "" ? null : event.target.value,
                   )
                 }
-                placeholder="e.g. 3"
               />
             </Field>
 
-            <Field htmlFor={`${prefix}-hours`} label="Weekly hours">
-              <input
-                id={`${prefix}-hours`}
-                className="input mono"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="168"
-                value={internship.weekly_hours ?? ""}
-                onChange={(event) =>
-                  onFieldChange(
-                    internship.id,
-                    "weekly_hours",
-                    parseWeeklyHours(event.target.value),
-                  )
-                }
-                placeholder="e.g. 40"
-              />
-            </Field>
-          </div>
+            <div className="field-row">
+              <Field htmlFor={`${prefix}-work-mode`} label="Work mode">
+                <select
+                  id={`${prefix}-work-mode`}
+                  className="select"
+                  value={internship.work_mode}
+                  onChange={(event) =>
+                    onFieldChange(internship.id, "work_mode", event.target.value as WorkMode)
+                  }
+                >
+                  <option value="any">Any</option>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="on-site">On-site</option>
+                </select>
+              </Field>
 
-          <div className="field-grid field-grid--education">
-            <Field htmlFor={`${prefix}-stipend`} label="Stipend amount">
-              <input
-                id={`${prefix}-stipend`}
-                className="input mono"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                value={internship.stipend_amount ?? ""}
-                onChange={(event) =>
-                  onFieldChange(
-                    internship.id,
-                    "stipend_amount",
-                    parseStipendAmount(event.target.value),
-                  )
-                }
-                placeholder="e.g. 1000"
-              />
-            </Field>
+              <Field htmlFor={`${prefix}-location`} label="Location">
+                <input
+                  id={`${prefix}-location`}
+                  className="input"
+                  value={internship.location}
+                  onChange={(event) =>
+                    onFieldChange(internship.id, "location", event.target.value)
+                  }
+                  placeholder="Not extracted — enter location"
+                />
+              </Field>
+            </div>
 
-            <Field htmlFor={`${prefix}-currency`} label="Currency">
-              <select
-                id={`${prefix}-currency`}
-                className="select mono"
-                value={currency}
-                onChange={(event) =>
-                  onFieldChange(internship.id, "stipend_currency", event.target.value)
-                }
+            <div className="field-row">
+              <Field htmlFor={`${prefix}-duration`} label="Duration (months)">
+                <input
+                  id={`${prefix}-duration`}
+                  className="input mono"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  value={internship.duration_months ?? ""}
+                  onChange={(event) =>
+                    onFieldChange(
+                      internship.id,
+                      "duration_months",
+                      parseDurationMonths(event.target.value),
+                    )
+                  }
+                  placeholder="e.g. 3"
+                />
+              </Field>
+
+              <Field htmlFor={`${prefix}-hours`} label="Weekly hours">
+                <input
+                  id={`${prefix}-hours`}
+                  className="input mono"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="168"
+                  value={internship.weekly_hours ?? ""}
+                  onChange={(event) =>
+                    onFieldChange(
+                      internship.id,
+                      "weekly_hours",
+                      parseWeeklyHours(event.target.value),
+                    )
+                  }
+                  placeholder="e.g. 40"
+                />
+              </Field>
+            </div>
+
+            <div className="field-grid field-grid--education">
+              <Field htmlFor={`${prefix}-stipend`} label="Stipend amount">
+                <input
+                  id={`${prefix}-stipend`}
+                  className="input mono"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={internship.stipend_amount ?? ""}
+                  onChange={(event) =>
+                    onFieldChange(
+                      internship.id,
+                      "stipend_amount",
+                      parseStipendAmount(event.target.value),
+                    )
+                  }
+                  placeholder="e.g. 1000"
+                />
+              </Field>
+
+              <Field htmlFor={`${prefix}-currency`} label="Currency">
+                <select
+                  id={`${prefix}-currency`}
+                  className="select mono"
+                  value={currency}
+                  onChange={(event) =>
+                    onFieldChange(internship.id, "stipend_currency", event.target.value)
+                  }
+                >
+                  {currencyOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field htmlFor={`${prefix}-period`} label="Stipend period">
+                <select
+                  id={`${prefix}-period`}
+                  className="select"
+                  value={stipendPeriod}
+                  onChange={(event) =>
+                    onFieldChange(internship.id, "stipend_period", event.target.value)
+                  }
+                >
+                  {periodOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option.charAt(0).toUpperCase() + option.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            <div className="check-pill-row">
+              <CheckboxPill
+                name={`${prefix}-unpaid`}
+                checked={internship.is_unpaid}
+                onChange={(checked) => onFieldChange(internship.id, "is_unpaid", checked)}
               >
-                {currencyOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </Field>
+                Unpaid internship
+              </CheckboxPill>
+            </div>
 
-            <Field htmlFor={`${prefix}-period`} label="Stipend period">
-              <select
-                id={`${prefix}-period`}
-                className="select"
-                value={stipendPeriod}
-                onChange={(event) =>
-                  onFieldChange(internship.id, "stipend_period", event.target.value)
-                }
-              >
-                {periodOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option.charAt(0).toUpperCase() + option.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <p className="field__help">
+              Extracted terms are editable. Empty means the posting did not state it.
+            </p>
           </div>
-
-          <div className="check-pill-row">
-            <CheckboxPill
-              name={`${prefix}-unpaid`}
-              checked={internship.is_unpaid}
-              onChange={(checked) => onFieldChange(internship.id, "is_unpaid", checked)}
-            >
-              Unpaid internship
-            </CheckboxPill>
-          </div>
-
-          <p className="field__help">
-            Extracted terms are editable. Empty means the posting did not state it.
-          </p>
-        </div>
-      </fieldset>
+        </fieldset>
+      </details>
     </div>
   );
 }

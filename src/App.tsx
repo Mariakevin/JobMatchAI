@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { Edit3 } from "lucide-react";
+import { Edit3, History, X } from "lucide-react";
 
 import { AnalyzeBar } from "./components/AnalyzeBar";
 import { InternshipList } from "./components/internships/InternshipList";
@@ -15,6 +15,7 @@ import { ComparisonDialog } from "./components/results/ComparisonDialog";
 import { ResultsSection } from "./components/results/ResultsSection";
 import { Alert } from "./components/ui/Alert";
 import { Button } from "./components/ui/Button";
+import { IconButton } from "./components/ui/IconButton";
 import { useWorkspace } from "./hooks/useWorkspace";
 
 export default function App() {
@@ -80,6 +81,33 @@ export default function App() {
       />
 
       <main id="main" className="page">
+        {workspace.restoredNoticeCount !== null ? (
+          <div className="restore-banner">
+            <div className="shell restore-banner__inner">
+              <p className="restore-banner__text">
+                <History size={15} aria-hidden="true" />
+                <span>
+                  {workspace.restoredNoticeCount > 0
+                    ? `Restored your last saved analysis — ${workspace.restoredNoticeCount} posting${
+                        workspace.restoredNoticeCount === 1 ? "" : "s"
+                      }.`
+                    : "Restored your last saved analysis."}
+                </span>
+              </p>
+              <div className="restore-banner__actions">
+                <Button variant="ghost" size="sm" onClick={focusResults}>
+                  View results
+                </Button>
+                <IconButton
+                  label="Dismiss restored-analysis notice"
+                  icon={<X size={15} />}
+                  onClick={workspace.dismissRestoredNotice}
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <Hero
           onStart={focusResume}
           hasProfile={
