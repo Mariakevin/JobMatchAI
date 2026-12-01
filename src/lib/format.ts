@@ -1,5 +1,6 @@
 import type {
   ConditionStatus,
+  FitScore,
   InternshipDetail,
   OverallEligibility,
   SkillEvidenceState,
@@ -255,6 +256,49 @@ export function scoreBand(
   if (score >= 50) return { label: "Moderate fit", tone: "info", score, showScore: true };
   if (score >= 25) return { label: "Limited fit", tone: "warn", score, showScore: true };
   return { label: "Low fit", tone: "fail", score, showScore: true };
+}
+
+export type FitConfidenceState = "NOT_SCORED" | "NOT_ENOUGH_EVIDENCE" | "PROVISIONAL" | "SCORED";
+
+export type FitConfidence = {
+  state: FitConfidenceState;
+  displayScore: number | null;
+  band: string;
+  tone: Tone;
+  coverage: number;
+  provisionalTotal: number | null;
+  reason: string | null;
+  isProvisional: boolean;
+};
+
+/** Single fit-confidence contract; derive once and render everywhere. */
+export function fitPresentation(fitScore: FitScore): FitConfidence {
+  const rawScore = fitScore.score ?? null;
+  const isProvisional = fitScore.is_provisional === true;
+  const coverage =
+    typeof fitScore.coverage_percentage === "number" && Number.isFinite(fitScore.coverage_percentage)
+      ? fitScore.coverage_percentage
+      : 0;
+  const band = scoreBand(rawScore, {
+    isProvisional,
+    coverage,
+    label: fitScore.label,
+  });
+  const provisionalTotal =
+    isProvisional && rawScore !== null && Number.isFinite(rawScore) ? rawScore : null;
+  let state: FitConfidenceState;
+  if (band.showScore) state = isProvisional ? "PROVISIONAL" : "SCORED";
+  else state = isProvisional || provisionalTotal !== null ? "NOT_ENOUGH_EVIDENCE" : "NOT_SCORED";
+  return {
+    state,
+    displayScore: band.score,
+    band: band.label,
+    tone: band.tone,
+    coverage,
+    provisionalTotal,
+    reason: fitScore.unresolved_reasons?.[0] ?? null,
+    isProvisional,
+  };
 }
 
 export function riskSeverityMeta(severity: string): {
