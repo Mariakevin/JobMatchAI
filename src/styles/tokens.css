@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light dark;
+
   /* Surfaces */
   --paper: #f8f7f3;
   --surface: #ffffff;
