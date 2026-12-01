@@ -20,6 +20,7 @@ import {
   createEmptyInternship,
   createEmptyProfile,
 } from "../lib/defaults";
+import { clearWorkspaceSnapshot, loadWorkspaceSnapshot, saveWorkspaceSnapshot } from "../lib/persistence";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
 import { applyExtraction, clearDerivedOnDescriptionChange, hasExtractedFacts } from "../lib/mergeInternship";
 
@@ -41,13 +42,16 @@ function postingLabel(item: InternshipDetail): string {
 }
 
 export function useWorkspace() {
-  const [resumeText, setResumeTextState] = useState("");
+  const restored = loadWorkspaceSnapshot();
+  const [resumeText, setResumeTextState] = useState(() => restored?.resumeText ?? "");
   const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState<number | null>(null);
-  const [profile, setProfileState] = useState<StudentProfile>(() => createEmptyProfile());
-  const [internships, setInternshipsState] = useState<InternshipDetail[]>(() => [
-    createEmptyInternship(),
-  ]);
+  const [profile, setProfileState] = useState<StudentProfile>(
+    () => (restored?.profile as StudentProfile) ?? createEmptyProfile(),
+  );
+  const [internships, setInternshipsState] = useState<InternshipDetail[]>(
+    () => (restored?.internships as InternshipDetail[]) ?? [createEmptyInternship()],
+  );
 
   const [analysisResult, setAnalysisResultState] = useState<MatchResponse | null>(null);
   const [analysisStale, setAnalysisStale] = useState(false);
@@ -127,6 +131,7 @@ export function useWorkspace() {
       !window.confirm("Reset the workspace? This erases your resume, profile, postings, and results.")) {
       return;
     }
+    clearWorkspaceSnapshot();
     clearInFlight();
 
     const profile = createEmptyProfile();
@@ -817,6 +822,10 @@ function addEditedField(current: string[] | undefined, field: string): string[] 
   }, []);
 
   const closeComparison = useCallback(() => setShowComparison(false), []);
+
+  useEffect(() => {
+    saveWorkspaceSnapshot({ resumeText, profile, internships });
+  }, [resumeText, profile, internships]);
 
   useEffect(() => {
     if (!analysisResult) setShowComparison(false);
