@@ -3,7 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { InternshipDetail, MatchResponse, StudentProfile } from "../types";
 import { createEmptyInternship, createEmptyProfile } from "../lib/defaults";
 import { isMatchable } from "../lib/internships";
-import { clearWorkspaceSnapshot, loadWorkspaceSnapshot, saveWorkspaceSnapshot } from "../lib/persistence";
+import {
+  clearAnalysisCache,
+  clearWorkspaceSnapshot,
+  loadAnalysisCache,
+  loadWorkspaceSnapshot,
+  saveAnalysisCache,
+  saveWorkspaceSnapshot,
+} from "../lib/persistence";
+import { computeAnalysisFingerprint } from "../lib/fingerprint";
 import { useAnalysis } from "./useAnalysis";
 import { useInternships } from "./useInternships";
 import { useResumeProfile } from "./useResumeProfile";
@@ -12,6 +20,14 @@ export type { ExtractionMeta, SkillCorrectionAction } from "./useAnalysis";
 
 export function useWorkspace() {
   const [restored] = useState(() => loadWorkspaceSnapshot());
+  const [restoredAnalysis] = useState(() => {
+    const cache = loadAnalysisCache();
+    if (!cache || !restored) return null;
+    // Only reuse a saved result when the restored inputs still match it.
+    const fingerprint = computeAnalysisFingerprint(restored.profile, restored.internships);
+    if (cache.inputsFingerprint !== fingerprint) return null;
+    return { result: cache.result, fingerprint: cache.inputsFingerprint };
+  });
   const [internships, setInternshipsState] = useState<InternshipDetail[]>(
     () => (restored?.internships as InternshipDetail[]) ?? [createEmptyInternship()],
   );
@@ -19,7 +35,7 @@ export function useWorkspace() {
     (restored?.internships as InternshipDetail[]) ?? [createEmptyInternship()],
   );
   const profileRef = useRef<StudentProfile>(restored?.profile as StudentProfile ?? createEmptyProfile());
-  const analysisRef = useRef<MatchResponse | null>(null);
+  const analysisRef = useRef<MatchResponse | null>(restoredAnalysis?.result ?? null);
 
   const uploadSeq = useRef(0);
   const uploadAbort = useRef<AbortController | null>(null);
@@ -32,6 +48,7 @@ export function useWorkspace() {
 
   const {
     analysisResult,
+    analysisFingerprint,
     analysisStale,
     analyzing,
     reanalyzing,
@@ -66,6 +83,7 @@ export function useWorkspace() {
     analysisSeq,
     analysisAbort,
     analysisRef,
+    restoredAnalysis,
   });
 
   const {
@@ -135,6 +153,15 @@ export function useWorkspace() {
     );
   }, [resumeText, profile, internships]);
 
+  useEffect(() => {
+    // The result is cached separately and only reused when the inputs match.
+    if (analysisResult && analysisFingerprint) {
+      saveAnalysisCache({ inputsFingerprint: analysisFingerprint, result: analysisResult });
+    } else {
+      clearAnalysisCache();
+    }
+  }, [analysisResult, analysisFingerprint]);
+
   const clearInFlight = useCallback(() => {
     analysisSeq.current += 1;
     analysisAbort.current?.abort();
@@ -159,6 +186,7 @@ export function useWorkspace() {
       return;
     }
     clearWorkspaceSnapshot();
+    clearAnalysisCache();
     clearInFlight();
 
     resetResume();

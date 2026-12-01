@@ -6,6 +6,7 @@ import { isMatchable, postingLabel } from "../lib/internships";
 import { applyExtraction } from "../lib/mergeInternship";
 import { extractInternship, match as matchApi, reanalyze as reanalyzeApi, getErrorMessage, isAbortError } from "../lib/api";
 import { filterMatches, countMatches, type MatchTab } from "../lib/matchFilters";
+import { computeAnalysisFingerprint } from "../lib/fingerprint";
 
 export type ExtractionMeta = {
   attempted: boolean;
@@ -14,6 +15,11 @@ export type ExtractionMeta = {
 
 export type SkillCorrectionAction = "self_report" | "confirm_gap";
 
+type RestoredAnalysis = {
+  result: MatchResponse;
+  fingerprint: string;
+};
+
 type UseAnalysisDeps = {
   internshipsRef: MutableRefObject<InternshipDetail[]>;
   setInternshipsState: Dispatch<SetStateAction<InternshipDetail[]>>;
@@ -21,6 +27,7 @@ type UseAnalysisDeps = {
   analysisSeq: MutableRefObject<number>;
   analysisAbort: MutableRefObject<AbortController | null>;
   analysisRef: MutableRefObject<MatchResponse | null>;
+  restoredAnalysis: RestoredAnalysis | null;
 };
 
 export function useAnalysis({
@@ -30,18 +37,33 @@ export function useAnalysis({
   analysisSeq,
   analysisAbort,
   analysisRef,
+  restoredAnalysis,
 }: UseAnalysisDeps) {
   const [extractionMeta, setExtractionMeta] = useState<Record<string, ExtractionMeta>>({});
   const extractionMetaRef = useRef<Record<string, ExtractionMeta>>({});
 
-  const [analysisResult, setAnalysisResultState] = useState<MatchResponse | null>(null);
+  const [analysisResult, setAnalysisResultState] = useState<MatchResponse | null>(
+    () => restoredAnalysis?.result ?? null,
+  );
+  const [analysisFingerprint, setAnalysisFingerprint] = useState<string | null>(
+    () => restoredAnalysis?.fingerprint ?? null,
+  );
   const [analysisStale, setAnalysisStale] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [error, setError] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
+  const [statusMessage, setStatusMessage] = useState(() =>
+    restoredAnalysis
+      ? `Restored your last saved analysis — ${restoredAnalysis.result.matches.length} posting${
+          restoredAnalysis.result.matches.length === 1 ? "" : "s"
+        }.`
+      : "",
+  );
   const [resultsFocusToken, setResultsFocusToken] = useState(0);
-  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(() => {
+    const firstId = restoredAnalysis?.result.matches?.[0]?.internship_id;
+    return firstId ? { [firstId]: true } : {};
+  });
   const [activeTab, setActiveTab] = useState<MatchTab>("all");
   const [showComparison, setShowComparison] = useState(false);
   const [editingInternshipId, setEditingInternshipId] = useState<string | null>(null);
@@ -79,6 +101,7 @@ export function useAnalysis({
         if (requestId !== analysisSeq.current) return;
         analysisRef.current = data;
         setAnalysisResultState(data);
+        setAnalysisFingerprint(computeAnalysisFingerprint(nextProfile, postings));
         setAnalysisStale(false);
         setExpandedCards((prev) => {
           const firstId = data.matches?.[0]?.internship_id;
@@ -197,6 +220,7 @@ export function useAnalysis({
 
       analysisRef.current = data;
       setAnalysisResultState(data);
+      setAnalysisFingerprint(computeAnalysisFingerprint(profileRef.current, postings));
       setAnalysisStale(false);
       setActiveTab("all");
       setExpandedCards(data.matches?.[0] ? { [data.matches[0].internship_id]: true } : {});
@@ -273,6 +297,7 @@ export function useAnalysis({
 
   const resetAnalysis = useCallback(() => {
     setAnalysisResultState(null);
+    setAnalysisFingerprint(null);
     analysisRef.current = null;
     setAnalysisStale(false);
     setAnalyzing(false);
@@ -302,6 +327,7 @@ export function useAnalysis({
 
   return {
     analysisResult,
+    analysisFingerprint,
     analysisStale,
     analyzing,
     reanalyzing,

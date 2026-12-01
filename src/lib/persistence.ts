@@ -1,7 +1,7 @@
 // Local-first workspace persistence. Saved in localStorage on this device.
 // This module does not transmit data; the app may POST profile/resume data to /api.
 
-import type { InternshipDetail, StudentProfile } from "../types";
+import type { InternshipDetail, MatchResponse, StudentProfile } from "../types";
 
 export const WORKSPACE_STORAGE_KEY = "jobmatch-workspace-v1";
 const SNAPSHOT_VERSION = 1;
@@ -118,6 +118,76 @@ export function clearWorkspaceSnapshot(): void {
   if (!storage) return;
   try {
     storage.removeItem(WORKSPACE_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Analysis cache
+//
+// Stored separately from the workspace so a keystroke does not rewrite the
+// (large) match result. The result is only reused when the restored inputs
+// still produce the same fingerprint, so a reload never shows a stale score.
+// ---------------------------------------------------------------------------
+
+export const ANALYSIS_STORAGE_KEY = "jobmatch-analysis-v1";
+const ANALYSIS_CACHE_VERSION = 1;
+
+export type AnalysisCache = {
+  version: number;
+  inputsFingerprint: string;
+  result: MatchResponse;
+};
+
+function isMatchResponse(value: unknown): value is MatchResponse {
+  if (!isRecord(value)) return false;
+  if (!isArray(value.matches)) return false;
+  if (!isRecord(value.profile)) return false;
+  if (!isRecord(value.scoring_weights)) return false;
+  return value.matches.every(
+    (match) => isRecord(match) && typeof match.internship_id === "string",
+  );
+}
+
+export function loadAnalysisCache(): AnalysisCache | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(ANALYSIS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return null;
+    if (parsed.version !== ANALYSIS_CACHE_VERSION) return null;
+    if (typeof parsed.inputsFingerprint !== "string") return null;
+    if (!isMatchResponse(parsed.result)) return null;
+    return {
+      version: ANALYSIS_CACHE_VERSION,
+      inputsFingerprint: parsed.inputsFingerprint,
+      result: parsed.result,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveAnalysisCache(cache: Omit<AnalysisCache, "version">): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    const full: AnalysisCache = { version: ANALYSIS_CACHE_VERSION, ...cache };
+    storage.setItem(ANALYSIS_STORAGE_KEY, JSON.stringify(full));
+    return true;
+  } catch {
+    return false; // derived data; safe to skip when storage is full
+  }
+}
+
+export function clearAnalysisCache(): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(ANALYSIS_STORAGE_KEY);
   } catch {
     // ignore
   }

@@ -34,6 +34,8 @@ export default function App() {
   }, [workspace.resultsFocusToken, focusResults]);
 
   useEffect(() => {
+    // Only warn when there is work that could not be saved to this device.
+    if (!workspace.persistenceWarning) return;
     const hasWork =
       workspace.resumeText.trim().length > 0 ||
       workspace.profile.skills.length > 0 ||
@@ -47,7 +49,13 @@ export default function App() {
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [workspace.resumeText, workspace.profile, workspace.internships, workspace.analysisResult]);
+  }, [
+    workspace.persistenceWarning,
+    workspace.resumeText,
+    workspace.profile,
+    workspace.internships,
+    workspace.analysisResult,
+  ]);
 
   return (
     <div id="top">
