@@ -1,101 +1,44 @@
 # Development guide
 
-## Repository layout
-
-~~~text
-JobMatchAI/
-├── api/
-│   ├── main.py
-│   ├── models.py
-│   ├── resume_parser.py
-│   ├── internship_parser.py
-│   ├── taxonomy.py
-│   ├── eligibility_engine.py
-│   ├── skill_matcher.py
-│   ├── fit_scorer.py
-│   ├── orchestrator.py
-│   └── matcher.py
-├── docs/
-├── src/
-│   ├── components/
-│   │   ├── internships/
-│   │   ├── layout/
-│   │   ├── profile/
-│   │   ├── results/
-│   │   └── ui/
-│   ├── hooks/
-│   ├── lib/
-│   ├── styles/
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── types.ts
-├── tests/
-├── index.html
-├── package.json
-├── package-lock.json
-├── requirements.txt
-├── vite.config.ts
-└── README.md
-~~~
+## Repository structure
+- api/: FastAPI routes, request controls, models, parsing and matching logic.
+- api/parsing/: shared text, skill, work-mode, practical, eligibility and risk extraction.
+- src/: React and TypeScript workspace.
+- src/components/: profile, posting, results, layout and UI components.
+- src/hooks/: workspace state and analysis workflows.
+- src/lib/: API client, persistence, fingerprinting, posting merge helpers and audit report export.
+- src/styles/: design tokens and CSS.
+- tests/: Python test suites.
+- docs/: user, technical, design and research documentation.
 
 ## Local development
-
-Start the backend and frontend in separate terminals. Follow [Getting started](getting-started.md) for the complete environment setup.
-
-Backend:
-
-~~~bash
-uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
-~~~
-
-Frontend:
-
-~~~bash
-npm run dev
-~~~
+Start the API and frontend in separate terminals using [Getting started](getting-started.md).
 
 ## Change workflow
+1. Create a focused branch.
+2. Identify the owning module.
+3. Update Pydantic models and TypeScript types together when contracts change.
+4. Add tests for expected, unknown, conflict and error cases.
+5. Run Python tests, frontend tests, build and static checks as relevant.
+6. Update documentation and README navigation.
+7. Review accessibility, privacy and error states.
+8. Submit a pull request with scope, test evidence and known limitations.
 
-1. Create a focused branch for the change.
-2. Identify the owning module before changing behaviour.
-3. Update Pydantic models and TypeScript types together when API contracts change.
-4. Update the parser or decision engine and add targeted tests.
-5. Run the Python test suite and frontend production build.
-6. Review the user-facing wording, validation states, and unknown/error cases.
-7. Update the relevant documentation page and README navigation.
-8. Open a pull request describing the behaviour change, test evidence, and any known limitations.
-
-## Coding boundaries
-
-- Keep extraction distinct from evaluation. Parsers produce structured candidate facts; deterministic engines evaluate them.
-- Preserve original excerpts and reasons when producing auditable outputs.
-- Do not treat missing resume evidence as a confirmed skill gap without student confirmation.
-- Keep eligibility independent from the profile-fit score.
-- Never describe a profile-fit score as hiring or selection probability.
-- Do not interpret listing warnings as proof of fraud.
-- Avoid adding network calls or third-party AI dependencies without documenting data flow, privacy, failure handling, and configuration.
-- Keep frontend API types aligned with backend Pydantic models.
-- Preserve cancellation and request sequencing in the workspace hook.
-
-## Documentation changes
-
-Documentation is organised by reader need:
-
-- Getting started: installation and first local run.
-- User guide: accomplishing tasks in the application.
-- Explanation: project overview, architecture, and decision model.
-- Reference: API contracts, module responsibilities, and configuration.
-- Maintenance: testing, security, and contribution workflow.
-
-Keep examples runnable, mark abbreviated JSON as illustrative, and distinguish implemented behaviour from intended or planned behaviour.
+## Coding principles
+- Separate extraction from evaluation.
+- Preserve source excerpts and rationale.
+- Keep eligibility independent from fit scoring.
+- Missing resume evidence must not be silently treated as a confirmed gap.
+- Risk flags are warnings, not fraud verdicts.
+- Keep the app local-first and LLM-free unless a change explicitly revises product policy and privacy requirements.
+- Keep API types consistent across backend and frontend.
+- Preserve request cancellation and fingerprint-based stale-result protection.
 
 ## Pull request checklist
-
-- [ ] The change has a focused scope and clear description.
-- [ ] Tests cover expected behaviour and important edge cases.
+- [ ] Focused change and clear rationale.
+- [ ] Tests added/updated.
 - [ ] Python tests pass.
-- [ ] Frontend build passes.
-- [ ] API schema and TypeScript types are consistent.
-- [ ] User-facing errors and accessibility states are understandable.
-- [ ] Documentation and README navigation are updated.
-- [ ] No secrets, personal resume data, or generated local files were committed.
+- [ ] Frontend tests and build pass.
+- [ ] API/type contract updated.
+- [ ] Documentation updated.
+- [ ] No secrets, personal resume data or generated local files committed.
