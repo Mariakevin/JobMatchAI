@@ -4,12 +4,13 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { MatchResponse, SkillProvenance, StudentProfile } from "../types";
 import { extractResume, getErrorMessage, isAbortError, parseResumeText } from "../lib/api";
 import { createEmptyEducation, createEmptyProfile } from "../lib/defaults";
-import { loadWorkspaceSnapshot } from "../lib/persistence";
+import type { WorkspaceSnapshot } from "../lib/persistence";
 import type { SkillCorrectionAction } from "./useAnalysis";
 
 const TEXT_PARSE_DEBOUNCE_MS = 500;
 
 type UseResumeProfileDeps = {
+  restored: WorkspaceSnapshot | null;
   invalidateAnalysis: () => void;
   runReanalysis: (profile: StudentProfile) => Promise<void>;
   analysisRef: MutableRefObject<MatchResponse | null>;
@@ -23,6 +24,7 @@ type UseResumeProfileDeps = {
 };
 
 export function useResumeProfile({
+  restored,
   invalidateAnalysis,
   runReanalysis,
   analysisRef,
@@ -34,7 +36,6 @@ export function useResumeProfile({
   parseSeq,
   parseAbort,
 }: UseResumeProfileDeps) {
-  const restored = loadWorkspaceSnapshot();
   const [resumeText, setResumeTextState] = useState(() => restored?.resumeText ?? "");
   const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState<number | null>(null);

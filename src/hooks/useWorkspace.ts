@@ -11,7 +11,7 @@ import { useResumeProfile } from "./useResumeProfile";
 export type { ExtractionMeta, SkillCorrectionAction } from "./useAnalysis";
 
 export function useWorkspace() {
-  const restored = loadWorkspaceSnapshot();
+  const [restored] = useState(() => loadWorkspaceSnapshot());
   const [internships, setInternshipsState] = useState<InternshipDetail[]>(
     () => (restored?.internships as InternshipDetail[]) ?? [createEmptyInternship()],
   );
@@ -113,6 +113,7 @@ export function useWorkspace() {
     correctSkill,
     resetResume,
   } = useResumeProfile({
+    restored,
     invalidateAnalysis,
     runReanalysis,
     analysisRef,
