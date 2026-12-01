@@ -420,7 +420,7 @@ def match(request: Union[StructuredMatchRequest, LegacyMatchRequest]) -> dict[st
             internship.model_dump() for internship in request.internships
         ]
         # rank_internships already parses and orchestrates the same inputs.
-        return rank_internships(request.resume_text, raw_internships)
+        return rank_internships(request.resume_text, raw_internships).to_payload()
     except HTTPException:
         raise
     except Exception as error:

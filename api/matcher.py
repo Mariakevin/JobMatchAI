@@ -1,10 +1,11 @@
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any, TypedDict
 
+from api.internship_parser import parse_internship
+from api.models import InternshipDetail, InternshipMatchAnalysis
 from api.orchestrator import orchestrate_matching
 from api.resume_parser import parse_resume
-from api.internship_parser import parse_internship
 
 SKILLS = (
     "python",
@@ -58,6 +59,9 @@ HEADING_PATTERN = re.compile(
 )
 
 
+MATCHER_CONTRACT_VERSION = 1
+
+
 @dataclass(frozen=True)
 class Eligibility:
     status: str
@@ -69,6 +73,41 @@ class LegacyProfile(TypedDict):
     education: str
     experience: str
     projects: str
+
+
+@dataclass(frozen=True)
+class LegacyMatch:
+    """Stable shape of one legacy text-based internship match."""
+
+    id: str
+    title: str
+    company: str
+    score: int
+    matched_skills: list[str]
+    missing_skills: list[str]
+    eligibility: Eligibility
+    requirements_found: bool
+    structured_analysis: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class MatcherResult:
+    """Versioned envelope for the legacy text-based matching response."""
+
+    version: int
+    profile: LegacyProfile
+    structured_profile: dict[str, Any]
+    matches: list[LegacyMatch]
+    structured_response: dict[str, Any]
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "profile": self.profile,
+            "structured_profile": self.structured_profile,
+            "matches": [asdict(match) for match in self.matches],
+            "structured_response": self.structured_response,
+        }
 
 
 def _find_skills(text: str) -> list[str]:
@@ -143,60 +182,77 @@ def _check_eligibility(resume_text: str, description: str) -> Eligibility:
     )
 
 
-def rank_internships(
-    resume_text: str, internships: list[dict[str, str]]
-) -> dict[str, Any]:
-    legacy_profile = extract_profile(resume_text)
-    candidate_skills = set(legacy_profile["skills"])
-    results: list[dict[str, Any]] = []
-
-    # Also run advanced orchestrator for structured matching
-    profile_model = parse_resume(resume_text)
-    internship_models = [
+def _parse_internships(internships: list[dict[str, str]]) -> list[InternshipDetail]:
+    return [
         parse_internship(
             title=internship.get("title", ""),
             description=internship.get("description", ""),
             company=internship.get("company", ""),
-            internship_id=str(i),
+            internship_id=str(index),
         )
-        for i, internship in enumerate(internships)
+        for index, internship in enumerate(internships)
     ]
+
+
+def _build_legacy_match(
+    index: int,
+    internship: dict[str, str],
+    candidate_skills: set[str],
+    resume_text: str,
+    analysis: InternshipMatchAnalysis | None,
+) -> LegacyMatch:
+    description = internship["description"]
+    required_skills = _find_skills(description)
+    matched = [skill for skill in required_skills if skill in candidate_skills]
+    missing = [skill for skill in required_skills if skill not in candidate_skills]
+    score = round(len(matched) / len(required_skills) * 100) if required_skills else 0
+
+    return LegacyMatch(
+        id=str(index),
+        title=internship["title"],
+        company=internship.get("company", "").strip() or "Company not specified",
+        score=score,
+        matched_skills=matched,
+        missing_skills=missing,
+        eligibility=_check_eligibility(resume_text, description),
+        requirements_found=bool(required_skills),
+        structured_analysis=analysis.model_dump() if analysis is not None else None,
+    )
+
+
+def _sort_matches(matches: list[LegacyMatch]) -> list[LegacyMatch]:
+    return sorted(matches, key=lambda match: (-match.score, match.title.casefold()))
+
+
+def rank_internships(
+    resume_text: str, internships: list[dict[str, str]]
+) -> MatcherResult:
+    legacy_profile = extract_profile(resume_text)
+    candidate_skills = set(legacy_profile["skills"])
+    profile_model = parse_resume(resume_text)
+    internship_models = _parse_internships(internships)
+
+    # Also run advanced orchestrator for structured matching
     orchestrated = orchestrate_matching(profile_model, internship_models)
-    analysis_by_id = {a.internship_id: a for a in orchestrated.matches}
-
-    for index, internship in enumerate(internships):
-        description = internship["description"]
-        required_skills = _find_skills(description)
-        matched = [skill for skill in required_skills if skill in candidate_skills]
-        missing = [skill for skill in required_skills if skill not in candidate_skills]
-        score = (
-            round(len(matched) / len(required_skills) * 100) if required_skills else 0
-        )
-        eligibility = _check_eligibility(resume_text, description)
-
-        analysis = analysis_by_id.get(str(index))
-        results.append(
-            {
-                "id": str(index),
-                "title": internship["title"],
-                "company": internship.get("company", "").strip()
-                or "Company not specified",
-                "score": score,
-                "matched_skills": matched,
-                "missing_skills": missing,
-                "eligibility": {
-                    "status": eligibility.status,
-                    "detail": eligibility.detail,
-                },
-                "requirements_found": bool(required_skills),
-                "structured_analysis": analysis.model_dump() if analysis else None,
-            }
-        )
-
-    results.sort(key=lambda result: (-int(result["score"]), result["title"].casefold()))
-    return {
-        "profile": legacy_profile,
-        "structured_profile": profile_model.model_dump(),
-        "matches": results,
-        "structured_response": orchestrated.model_dump(),
+    analysis_by_id = {
+        analysis.internship_id: analysis for analysis in orchestrated.matches
     }
+
+    matches = [
+        _build_legacy_match(
+            index,
+            internship,
+            candidate_skills,
+            resume_text,
+            analysis_by_id.get(str(index)),
+        )
+        for index, internship in enumerate(internships)
+    ]
+
+    return MatcherResult(
+        version=MATCHER_CONTRACT_VERSION,
+        profile=legacy_profile,
+        structured_profile=profile_model.model_dump(),
+        matches=_sort_matches(matches),
+        structured_response=orchestrated.model_dump(),
+    )

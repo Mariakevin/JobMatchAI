@@ -490,7 +490,7 @@ class ErrorBoundaryTests(unittest.TestCase):
 
 
 class LegacyMatchContractTests(unittest.TestCase):
-    def test_legacy_match_returns_existing_keys(self) -> None:
+    def test_legacy_match_returns_versioned_contract(self) -> None:
         request = LegacyMatchRequest(
             resume_text="Python and React developer",
             internships=[
@@ -505,8 +505,15 @@ class LegacyMatchContractTests(unittest.TestCase):
 
         self.assertEqual(
             set(result.keys()),
-            {"profile", "structured_profile", "matches", "structured_response"},
+            {
+                "version",
+                "profile",
+                "structured_profile",
+                "matches",
+                "structured_response",
+            },
         )
+        self.assertEqual(result["version"], 1)
         self.assertEqual(len(result["matches"]), 1)
         match_item = result["matches"][0]
         self.assertEqual(
