@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { InternshipDetail, MatchResponse, StudentProfile } from "../types";
-import { isMatchable, postingLabel } from "../lib/internships";
+import { isMatchable, matchableTitle, postingLabel, withMatchableTitles } from "../lib/internships";
 import { applyExtraction } from "../lib/mergeInternship";
 import { extractInternship, match as matchApi, reanalyze as reanalyzeApi, getErrorMessage, isAbortError } from "../lib/api";
 import { filterMatches, countMatches, type MatchTab } from "../lib/matchFilters";
@@ -97,7 +97,10 @@ export function useAnalysis({
       setStatusMessage("Re-analyzing with your skill correction…");
 
       try {
-        const data = await reanalyzeApi({ profile: nextProfile, internships: postings }, controller.signal);
+        const data = await reanalyzeApi(
+          { profile: nextProfile, internships: withMatchableTitles(postings) },
+          controller.signal,
+        );
         if (requestId !== analysisSeq.current) return;
         analysisRef.current = data;
         setAnalysisResultState(data);
@@ -140,7 +143,7 @@ export function useAnalysis({
     const actionable = currentInternships.filter(isMatchable);
 
     if (actionable.length === 0) {
-      setError("Add a role title and job description for at least one posting before analyzing.");
+      setError("Add a job description for at least one posting before analyzing.");
       return;
     }
 
@@ -169,7 +172,7 @@ export function useAnalysis({
           try {
             const data = await extractInternship(
               {
-                title: item.title,
+                title: matchableTitle(item),
                 company: item.company,
                 description: item.description,
                 source_url: item.source_url ?? null,
@@ -212,7 +215,7 @@ export function useAnalysis({
 
       const postings = nextInternships.filter(isMatchable);
       const data = await matchApi(
-        { profile: profileRef.current, internships: postings },
+        { profile: profileRef.current, internships: withMatchableTitles(postings) },
         controller.signal,
       );
 

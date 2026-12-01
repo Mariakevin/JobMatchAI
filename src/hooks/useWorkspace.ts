@@ -205,7 +205,7 @@ export function useWorkspace() {
   const analyzeBlockedReason = !hasProfileSignal
     ? "Add resume text or at least one skill so there is a profile to evaluate."
     : matchableCount === 0
-      ? "Add a role title and job description for at least one posting."
+      ? "Paste a job description for at least one posting."
       : "";
 
   return {

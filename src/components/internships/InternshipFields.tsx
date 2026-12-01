@@ -120,14 +120,17 @@ export function InternshipFields({
   return (
     <div className="role-card__fields">
       <div className="field-row">
-        <Field htmlFor={`${prefix}-title`} label="Role title" required>
+        <Field
+          htmlFor={`${prefix}-title`}
+          label="Role title"
+          help="Optional — a job description is enough to analyze."
+        >
           <input
             id={`${prefix}-title`}
             className="input"
             value={internship.title}
             onChange={(event) => onFieldChange(internship.id, "title", event.target.value)}
             placeholder="e.g. Backend Software Engineer Intern"
-            required
           />
         </Field>
         <Field htmlFor={`${prefix}-company`} label="Company / organization">
