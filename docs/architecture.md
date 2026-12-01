@@ -1,121 +1,55 @@
 # Architecture
 
-## 1. Architectural style
+## Architectural style
+JobMatch AI separates the React/TypeScript browser workspace from the Python FastAPI service. The frontend manages local workspace state, review and correction, filters, comparisons and report export. The API validates requests, extracts documents and runs deterministic matching logic. No generative AI service is used in the analysis pipeline.
 
-JobMatch AI uses a separated frontend/backend architecture. The browser interface is a React and TypeScript application served by Vite. It communicates with a Python FastAPI service through JSON and multipart HTTP requests. The backend uses Pydantic models to represent profiles, internship postings, eligibility evaluations, skill evidence, and match results.
+## Data flow
+1. Resume file or pasted text is submitted to extraction.
+2. The parser produces a StudentProfile that the user can review and edit.
+3. Internship descriptions are submitted as text or files and parsed into InternshipDetail records.
+4. The user reviews extracted criteria and corrects fields as needed.
+5. Structured profile and postings are sent to the matching endpoint.
+6. The orchestrator invokes eligibility evaluation, skill evidence matching, practical-fit calculation, score calculation and listing-risk analysis.
+7. The response is rendered in the results workspace; users can filter, compare, correct, reanalyse and export.
 
-The analysis pipeline is deliberately composed of parsing and deterministic application logic. The current backend does not call an external LLM to produce match calculations or explanations.
-
-## 2. Context and data flow
-
-~~~mermaid
-flowchart TD
-    U[Student] --> UI[React workspace]
-    UI -->|Resume file or pasted text| API[FastAPI]
-    UI -->|Internship description| API
-    API --> RP[Resume parser]
-    API --> IP[Internship parser]
-    RP --> P[StudentProfile]
-    IP --> J[InternshipDetail]
-    P --> O[Matching orchestrator]
-    J --> O
-    O --> E[Eligibility engine]
-    O --> S[Skill matcher]
-    O --> F[Practical fit and score]
-    O --> R[Listing risk analysis]
-    E --> M[MatchResponse]
-    S --> M
-    F --> M
-    R --> M
-    M --> UI
-    UI --> V[Results and comparison views]
-~~~
-
-## 3. Frontend structure
-
-The frontend entry point is src/main.tsx. src/App.tsx composes the main workspace and delegates stateful workflows to the useWorkspace hook.
-
+## Frontend
 | Path | Responsibility |
 |---|---|
-| src/App.tsx | Page composition and workspace wiring |
-| src/hooks/useWorkspace.ts | Resume state, posting state, request sequencing, cancellation, analysis, corrections, and filters |
-| src/lib/api.ts | HTTP requests, timeouts, cancellation forwarding, and API error normalization |
-| src/lib/defaults.ts | Initial student preferences, demo profile, and example internship |
-| src/lib/format.ts | Display formatting helpers |
-| src/lib/matchFilters.ts | Result filtering and counts |
-| src/types.ts | TypeScript representations of API data |
-| src/components/profile/ | Resume source, profile snapshot, editor, preferences, and skill controls |
-| src/components/internships/ | Posting editor, extracted preview, and condition editor |
-| src/components/results/ | Eligibility, fit score, evidence, warnings, gaps, and comparison views |
-| src/components/ui/ | Reusable interface primitives |
-| src/styles/ | Design tokens and base, layout, form, card, results, and modal styles |
+| src/App.tsx | Main workspace composition |
+| src/hooks/ | Workspace state, analysis sequencing, profile/posting state and cancellation |
+| src/components/profile/ | Resume source, profile summary, editor, preferences and skill correction |
+| src/components/internships/ | Posting editor, extraction preview and condition editor |
+| src/components/results/ | Eligibility, fit score, skill evidence, risks, gaps, filters and comparison |
+| src/components/ui/ | Reusable interface components |
+| src/lib/api.ts | API requests, timeout and cancellation |
+| src/lib/persistence.ts | Versioned local workspace snapshot and analysis cache |
+| src/lib/fingerprint.ts | Input fingerprinting to avoid stale cached analysis |
+| src/lib/report.ts | Markdown audit report generation/download |
+| src/lib/mergeInternship.ts | Merge extraction with user-edited posting fields |
+| src/types.ts | Frontend contract types |
 
-The workspace manages asynchronous operations using AbortController and request sequence identifiers. This helps prevent a late response from an earlier upload or analysis from overwriting a newer interaction. Pasted resume text is parsed with a 500 ms debounce.
-
-## 4. Backend structure
-
+## Backend
 | Module | Responsibility |
 |---|---|
-| api/main.py | FastAPI application, request schemas, routes, CORS, error handling |
-| api/models.py | Pydantic models and enums shared across the pipeline |
-| api/resume_parser.py | PDF/DOCX/TXT text extraction and heuristic profile parsing |
-| api/internship_parser.py | Internship attribute extraction and listing-risk indicators |
-| api/taxonomy.py | Canonical names and aliases for degrees, disciplines, skills, and currencies |
-| api/eligibility_engine.py | Individual condition evaluation and overall eligibility |
-| api/skill_matcher.py | Required/preferred skill matching, provenance, and gap report |
-| api/fit_scorer.py | Practical preference comparison and weighted fit score |
-| api/orchestrator.py | Runs the independent analysis stages and sorts results |
-| api/matcher.py | Legacy matching path retained for compatibility |
+| api/main.py | Routes, Pydantic request schemas, middleware, CORS, validation and sanitised errors |
+| api/models.py | Domain/request/response models |
+| api/resume_parser.py | Document extraction and resume profile parsing |
+| api/internship_parser.py | Posting extraction |
+| api/parsing/ | Text, skill, work-mode, practical-term, condition and risk extraction helpers |
+| api/taxonomy.py | Canonical aliases and normalisation |
+| api/eligibility_engine.py | Condition evaluation and eligibility aggregation |
+| api/skill_matcher.py | Skill evidence classification and gap guidance |
+| api/fit_scorer.py | Practical fit and weighted profile-fit score |
+| api/orchestrator.py | Coordinates analysis stages |
+| api/matcher.py | Legacy matching compatibility path |
 
-## 5. Analysis sequence
+## Domain objects
+StudentProfile, InternshipDetail, EligibilityCondition, ConditionEvaluation, EligibilityResult, SkillMatchItem, FitScore, PracticalFitComparison, RiskIndicator, GapReport, InternshipMatchAnalysis and MatchResponse are defined in api/models.py and represented in src/types.ts.
 
-1. The frontend sends resume content for extraction or text parsing.
-2. The backend extracts document text (when a file is supplied) and builds a StudentProfile.
-3. For each internship, the frontend sends its title, company, and description to the internship extraction endpoint.
-4. The parser creates an InternshipDetail with the fields it can identify.
-5. The frontend allows the student to review and edit information and extracted conditions.
-6. The structured profile and internship details are submitted to the matching endpoint.
-7. The orchestrator independently evaluates listing risks, mandatory eligibility, skill evidence, practical preferences, and profile fit.
-8. The orchestrator sorts results by eligibility group, score, and title.
-9. The frontend renders the MatchResponse and allows filtering, expansion, correction, re-analysis, and comparison.
+## Local persistence
+A versioned workspace snapshot and a separate analysis cache are stored in browser localStorage. Cache reuse requires a matching input fingerprint. Invalid, future-version or unreadable storage is ignored safely. This is browser-local storage, not encrypted storage, cloud backup or server-side history.
 
-## 6. Backend component interactions
+## Runtime and API protection
+The backend limits request bodies to 6 MiB, uses a per-IP in-memory sliding-window limiter for mutating API requests (default 120/minute; configurable), exempts health routes, validates upload type/content and unsafe document containers, and sanitises errors. CORS is configured for local development origins.
 
-~~~mermaid
-flowchart LR
-    API[main.py] --> RP[resume_parser.py]
-    API --> IP[internship_parser.py]
-    API --> ORCH[orchestrator.py]
-    ORCH --> EL[eligibility_engine.py]
-    ORCH --> SK[skill_matcher.py]
-    ORCH --> FS[fit_scorer.py]
-    IP --> TX[taxonomy.py]
-    RP --> TX
-    EL --> TX
-    SK --> TX
-    FS --> TX
-    ORCH --> MODELS[models.py]
-    API --> MODELS
-~~~
-
-## 7. Data model overview
-
-The main domain objects are:
-
-- StudentProfile: education, skill provenance, projects, experience, certifications, coursework, preferences, and original extracted text.
-- InternshipDetail: identity and description, work arrangement, location, compensation, timing, formal conditions, skills, and contradiction metadata.
-- EligibilityResult: overall eligibility state, summary, unresolved mandatory count, and condition evaluations.
-- SkillMatchItem: requested skill, evidence state, source, excerpt, and confidence.
-- FitScore: whole-number score (when enough data exists), provisional flag, coverage, component breakdown, and unresolved reasons.
-- RiskIndicator: category, severity, title, matching excerpt, and explanation.
-- GapReport: skill or requirement gaps and questions for the employer.
-- InternshipMatchAnalysis: all analysis outputs for one posting.
-- MatchResponse: the student profile, sorted posting analyses, and scoring weights.
-
-Pydantic model definitions in api/models.py are authoritative for the complete field-level schema.
-
-## 8. Runtime boundaries
-
-The current repository contains no database layer, authentication subsystem, background worker, or external AI service integration. The FastAPI service is a synchronous analysis API with asynchronous file upload handling and thread-pool execution for document extraction/parsing. The frontend and backend are separate development processes.
-
-For route contracts, see [API reference](api-reference.md). For rule details, see [Decision model](decision-model.md).
+See [API reference](api-reference.md) and [Decision model](decision-model.md).
