@@ -1,3 +1,4 @@
+import { useCallback, useEffect } from "react";
 import { Edit3 } from "lucide-react";
 
 import { AnalyzeBar } from "./components/AnalyzeBar";
@@ -18,6 +19,19 @@ import { useWorkspace } from "./hooks/useWorkspace";
 
 export default function App() {
   const workspace = useWorkspace();
+
+  const focusResults = useCallback(() => {
+    const node = document.getElementById("results");
+    if (!node) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    node.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (workspace.resultsFocusToken === 0) return;
+    focusResults();
+  }, [workspace.resultsFocusToken, focusResults]);
 
   return (
     <div id="top">
@@ -118,9 +132,12 @@ export default function App() {
             analyzing={workspace.analyzing}
             blockedReason={workspace.analyzeBlockedReason}
             statusMessage={workspace.statusMessage}
+            educationMissing={workspace.educationMissing}
+            resultCount={workspace.analysisResult?.matches.length ?? 0}
             onAnalyze={() => {
               void workspace.analyze();
             }}
+            onViewResults={focusResults}
           />
         </div>
 

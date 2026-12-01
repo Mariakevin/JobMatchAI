@@ -76,7 +76,7 @@ export function ResultsSection({
   const indexById = new Map(internships.map((item, index) => [item.id, index]));
 
   return (
-    <section className="results" id="results" aria-labelledby="results-title">
+    <section className="results" id="results" aria-labelledby="results-title" tabIndex={-1}>
       <SectionHeading
         id="results-title"
         index="03"

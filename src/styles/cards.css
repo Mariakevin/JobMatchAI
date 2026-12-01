@@ -113,6 +113,22 @@
   font-size: var(--fs-12);
 }
 
+.snapshot-row__edit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.snapshot-row__edit:hover {
+  color: var(--accent);
+}
+
 /* ---------- Profile editor ---------- */
 .editor-card {
   margin-top: var(--s-4);

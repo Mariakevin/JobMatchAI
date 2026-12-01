@@ -15,9 +15,13 @@ import {
   parseResumeText,
   reanalyze as reanalyzeApi,
 } from "../lib/api";
-import { createEmptyInternship, createEmptyProfile } from "../lib/defaults";
+import {
+  createEmptyEducation,
+  createEmptyInternship,
+  createEmptyProfile,
+} from "../lib/defaults";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
-import { mergeExtraction } from "../lib/mergeInternship";
+import { mergeExtraction, mergeExtractionCriteria } from "../lib/mergeInternship";
 
 export type ExtractionMeta = {
   attempted: boolean;
@@ -42,14 +46,7 @@ function clearDerivedFields(item: InternshipDetail, description: string): Intern
     description,
     domain: "",
     responsibilities: [],
-    work_mode: "any",
-    location: "",
-    duration_months: null,
-    end_date: null,
-    weekly_hours: null,
-    stipend_amount: null,
     stipend_disclosed: true,
-    is_unpaid: false,
     application_deadline: null,
     eligibility_conditions: [],
     required_skills: [],
@@ -85,6 +82,7 @@ export function useWorkspace() {
   const [activeTab, setActiveTab] = useState<MatchTab>("all");
   const [showComparison, setShowComparison] = useState(false);
   const [editingInternshipId, setEditingInternshipId] = useState<string | null>(null);
+  const [resultsFocusToken, setResultsFocusToken] = useState(0);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [newSkillInput, setNewSkillInput] = useState("");
 
@@ -171,6 +169,7 @@ export function useWorkspace() {
     setActiveTab("all");
     setShowComparison(false);
     setEditingInternshipId(null);
+    setResultsFocusToken(0);
     setProfileEditorOpen(false);
     setNewSkillInput("");
     setResumeBusy(false);
@@ -377,12 +376,17 @@ export function useWorkspace() {
 
   const updateEducation = useCallback(
     (index: number, patch: Partial<StudentProfile["education"][number]>) => {
-      updateProfile((prev) => ({
-        ...prev,
-        education: prev.education.map((item, itemIndex) =>
-          itemIndex === index ? { ...item, ...patch } : item,
-        ),
-      }));
+      updateProfile((prev) => {
+        // Seed the first record only when the user actually edits, so an
+        // untouched profile never sends an empty record to the API.
+        const base = prev.education.length === 0 ? [createEmptyEducation()] : prev.education;
+        return {
+          ...prev,
+          education: base.map((item, itemIndex) =>
+            itemIndex === index ? { ...item, ...patch } : item,
+          ),
+        };
+      });
     },
     [updateProfile],
   );
@@ -721,7 +725,7 @@ export function useWorkspace() {
               controller.signal,
             );
             if (data.internship) {
-              structuredMap.set(item.id, mergeExtraction(item, data.internship));
+              structuredMap.set(item.id, mergeExtractionCriteria(item, data.internship));
               autoExtracted.push(item.id);
             } else {
               structuredMap.set(item.id, item);
@@ -765,6 +769,8 @@ export function useWorkspace() {
       setExpandedCards(
         data.matches?.[0] ? { [data.matches[0].internship_id]: true } : {},
       );
+      setEditingInternshipId(null);
+      setResultsFocusToken((token) => token + 1);
 
       if (failures.length > 0) {
         setError(
@@ -807,6 +813,9 @@ export function useWorkspace() {
 
   const matchableCount = internships.filter(isMatchable).length;
   const hasProfileSignal = resumeText.trim().length > 0 || profile.skills.length > 0;
+  const educationMissing = !profile.education.some(
+    (item) => (item.degree ?? "").trim().length > 0,
+  );
   const isReadyToAnalyze = hasProfileSignal && matchableCount > 0;
   const analyzeBlockedReason = !hasProfileSignal
     ? "Add resume text or at least one skill so there is a profile to evaluate."
@@ -858,7 +867,9 @@ export function useWorkspace() {
 
     matchableCount,
     isReadyToAnalyze,
+    educationMissing,
     analyzeBlockedReason,
+    resultsFocusToken,
     filteredMatches,
     tabCounts,
 

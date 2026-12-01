@@ -1,5 +1,6 @@
-import { ArrowRight, ListChecks } from "lucide-react";
+import { ArrowDown, ArrowRight, ListChecks } from "lucide-react";
 
+import { Button } from "./ui/Button";
 import { Spinner } from "./ui/Spinner";
 
 type AnalyzeBarProps = {
@@ -7,7 +8,10 @@ type AnalyzeBarProps = {
   analyzing: boolean;
   blockedReason: string;
   statusMessage: string;
+  educationMissing: boolean;
+  resultCount: number;
   onAnalyze: () => void;
+  onViewResults: () => void;
 };
 
 export function AnalyzeBar({
@@ -15,8 +19,17 @@ export function AnalyzeBar({
   analyzing,
   blockedReason,
   statusMessage,
+  educationMissing,
+  resultCount,
   onAnalyze,
+  onViewResults,
 }: AnalyzeBarProps) {
+  const reason = !ready
+    ? blockedReason
+    : educationMissing
+      ? "Education not captured — eligibility may be UNKNOWN. Add a degree in the profile."
+      : "Runs eligibility, fit, evidence, gaps, and listing checks across every posting.";
+
   return (
     <div className="analyze-bar">
       <div className="analyze-bar__info">
@@ -25,9 +38,7 @@ export function AnalyzeBar({
           <span>Auditable, transparent evaluations — never a black-box probability.</span>
         </p>
         <p className="analyze-bar__reason" id="analyze-help">
-          {ready
-            ? "Runs eligibility, fit, evidence, gaps, and listing checks across every posting."
-            : blockedReason}
+          {reason}
         </p>
       </div>
 
@@ -40,6 +51,16 @@ export function AnalyzeBar({
         >
           {statusMessage}
         </p>
+        {resultCount > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ArrowDown size={14} />}
+            onClick={onViewResults}
+          >
+            View {resultCount} {resultCount === 1 ? "result" : "results"}
+          </Button>
+        ) : null}
         <button
           type="button"
           className="btn btn--primary analyze-cta"

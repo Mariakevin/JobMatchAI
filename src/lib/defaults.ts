@@ -1,4 +1,9 @@
-import type { InternshipDetail, StudentPreferences, StudentProfile } from "../types";
+import type {
+  EducationItem,
+  InternshipDetail,
+  StudentPreferences,
+  StudentProfile,
+} from "../types";
 
 export function createDefaultPreferences(): StudentPreferences {
   return {
@@ -11,6 +16,21 @@ export function createDefaultPreferences(): StudentPreferences {
     stipend_currency: "USD",
     stipend_period: "monthly",
     unpaid_acceptable: null,
+  };
+}
+
+export function createEmptyEducation(): EducationItem {
+  return {
+    level: "",
+    degree: "",
+    discipline: "",
+    institution: "",
+    enrolment_status: "",
+    current_year: null,
+    current_semester: null,
+    graduation_date: null,
+    cgpa: null,
+    cgpa_scale: null,
   };
 }
 

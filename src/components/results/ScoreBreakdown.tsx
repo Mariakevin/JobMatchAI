@@ -37,6 +37,11 @@ export function ScoreBreakdown({ fitScore }: { fitScore: FitScore }) {
           </div>
         );
       })}
+      {fitScore.is_provisional && fitScore.score !== null && fitScore.score !== undefined ? (
+        <p className="score-breakdown__provisional mono">
+          Provisional weighted score {fitScore.score}/100 — not a ranking.
+        </p>
+      ) : null}
       <p className="score-breakdown__formula mono">
         {fitScore.formula_description ||
           "Required 30% + Preferred 15% + Projects 25% + Education 15% + Preferences 15%"}

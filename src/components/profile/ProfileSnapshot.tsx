@@ -35,7 +35,20 @@ export function ProfileSnapshot({ profile, editorOpen, onToggleEditor }: Profile
         <div className="snapshot-row">
           <dt>Degree</dt>
           <dd>
-            <strong>{education?.degree || "Not captured"}</strong>
+            {education?.degree ? (
+              <strong>{education.degree}</strong>
+            ) : editorOpen ? (
+              <strong>Not captured</strong>
+            ) : (
+              <button
+                type="button"
+                className="snapshot-row__edit"
+                onClick={onToggleEditor}
+                aria-label="Not captured — edit profile"
+              >
+                Not captured
+              </button>
+            )}
             {education?.discipline ? <span>{education.discipline}</span> : null}
           </dd>
         </div>

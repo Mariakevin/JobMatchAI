@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T04:34:41.824Z",
+  "title": "Design System: JobMatchAI",
+  "extensions": {
+    "colorMeta": {
+      "registrar-blue": {
+        "role": "primary",
+        "displayName": "Registrar Blue",
+        "canonical": "#1f4fd8",
+        "tonalRamp": [
+          "#0a1843",
+          "#112b76",
+          "#183ea9",
+          "#2050dc",
+          "#5077e6",
+          "#839eed",
+          "#b6c6f4",
+          "#e9eefc"
+        ]
+      },
+      "registrar-blue-deep": {
+        "role": "primary",
+        "displayName": "Registrar Blue Deep",
+        "canonical": "#1a44bb",
+        "tonalRamp": [
+          "#091843",
+          "#102b76",
+          "#183eaa",
+          "#1f50dd",
+          "#4f77e7",
+          "#829eee",
+          "#b5c6f5",
+          "#e9eefc"
+        ]
+      },
+      "registrar-ink": {
+        "role": "primary",
+        "displayName": "Registrar Ink",
+        "canonical": "#17356b",
+        "tonalRamp": [
+          "#0e1f3f",
+          "#18376f",
+          "#224f9f",
+          "#2c66cf",
+          "#5a88dc",
+          "#8aabe6",
+          "#bacdf0",
+          "#eaf0fa"
+        ]
+      },
+      "registrar-wash": {
+        "role": "primary",
+        "displayName": "Registrar Wash",
+        "canonical": "#e9eefc",
+        "tonalRamp": [
+          "#091843",
+          "#102b77",
+          "#173eaa",
+          "#1e50dd",
+          "#4f77e7",
+          "#829eee",
+          "#b5c6f5",
+          "#e9eefc"
+        ]
+      },
+      "bond-paper": {
+        "role": "neutral",
+        "displayName": "Bond Paper",
+        "canonical": "#f8f7f3",
+        "tonalRamp": [
+          "#302c1c",
+          "#554e32",
+          "#7a7047",
+          "#9f925d",
+          "#b5ab80",
+          "#cbc3a5",
+          "#e0dcca",
+          "#f6f4ef"
+        ]
+      },
+      "sheet-white": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#2b2222",
+          "#4b3b3b",
+          "#6c5555",
+          "#8d6f6f",
+          "#a78f8f",
+          "#c0afaf",
+          "#dad0d0",
+          "#f4f1f1"
+        ]
+      },
+      "sheet-tint": {
+        "role": "neutral",
+        "displayName": "Sheet Tint",
+        "canonical": "#efede6",
+        "tonalRamp": [
+          "#2f2b1e",
+          "#524c35",
+          "#766c4b",
+          "#998d62",
+          "#b1a785",
+          "#c8c1a8",
+          "#dedacc",
+          "#f5f4ef"
+        ]
+      },
+      "sheet-shade": {
+        "role": "neutral",
+        "displayName": "Sheet Shade",
+        "canonical": "#e4e1d7",
+        "tonalRamp": [
+          "#2e2a1f",
+          "#504a36",
+          "#736b4e",
+          "#968b65",
+          "#aea587",
+          "#c6bfaa",
+          "#ddd9cd",
+          "#f5f4f0"
+        ]
+      },
+      "press-ink": {
+        "role": "neutral",
+        "displayName": "Press Ink",
+        "canonical": "#111315",
+        "tonalRamp": [
+          "#22262b",
+          "#3b434b",
+          "#55616c",
+          "#6f7e8d",
+          "#8f9ba7",
+          "#afb8c0",
+          "#d0d5da",
+          "#f1f2f4"
+        ]
+      },
+      "press-ink-soft": {
+        "role": "neutral",
+        "displayName": "Press Ink Soft",
+        "canonical": "#3a4048",
+        "tonalRamp": [
+          "#22262b",
+          "#3b424b",
+          "#555f6c",
+          "#6f7c8d",
+          "#8f99a7",
+          "#afb7c0",
+          "#d0d4da",
+          "#f1f2f4"
+        ]
+      },
+      "press-ink-muted": {
+        "role": "neutral",
+        "displayName": "Press Ink Muted",
+        "canonical": "#5c636e",
+        "tonalRamp": [
+          "#22252b",
+          "#3b424b",
+          "#555e6c",
+          "#6f7a8d",
+          "#8f98a7",
+          "#afb6c0",
+          "#d0d4da",
+          "#f1f2f4"
+        ]
+      },
+      "filing-grey": {
+        "role": "neutral",
+        "displayName": "Filing Grey",
+        "canonical": "#d6d3ca",
+        "tonalRamp": [
+          "#2b2921",
+          "#4c483b",
+          "#6d6754",
+          "#8e866e",
+          "#a8a18e",
+          "#c1bcaf",
+          "#dad8d0",
+          "#f4f3f1"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#8a8f98",
+        "tonalRamp": [
+          "#22252b",
+          "#3b414b",
+          "#555d6c",
+          "#6f798d",
+          "#8f97a7",
+          "#afb6c0",
+          "#d0d4da",
+          "#f1f2f4"
+        ]
+      },
+      "pass-green": {
+        "role": "neutral",
+        "displayName": "Pass Green",
+        "canonical": "#0b6b3f",
+        "tonalRamp": [
+          "#074529",
+          "#0d7a48",
+          "#12af67",
+          "#17e486",
+          "#49eca2",
+          "#7ef2bd",
+          "#b3f7d8",
+          "#e8fdf3"
+        ]
+      },
+      "pass-wash": {
+        "role": "neutral",
+        "displayName": "Pass Wash",
+        "canonical": "#e7f3ec",
+        "tonalRamp": [
+          "#1a3324",
+          "#2d5a40",
+          "#40815b",
+          "#54a877",
+          "#79bc95",
+          "#a0d0b4",
+          "#c7e3d3",
+          "#eef6f2"
+        ]
+      },
+      "pass-line": {
+        "role": "neutral",
+        "displayName": "Pass Line",
+        "canonical": "#a9d3bb",
+        "tonalRamp": [
+          "#1a3324",
+          "#2e5940",
+          "#41805c",
+          "#55a678",
+          "#7abb96",
+          "#a1cfb5",
+          "#c8e3d3",
+          "#eef6f2"
+        ]
+      },
+      "warn-amber": {
+        "role": "neutral",
+        "displayName": "Warn Amber",
+        "canonical": "#8a4b00",
+        "tonalRamp": [
+          "#4d2a00",
+          "#874900",
+          "#c16900",
+          "#fb8900",
+          "#ffa437",
+          "#ffbe71",
+          "#ffd9ab",
+          "#fff3e5"
+        ]
+      },
+      "warn-wash": {
+        "role": "neutral",
+        "displayName": "Warn Wash",
+        "canonical": "#fbf0da",
+        "tonalRamp": [
+          "#453107",
+          "#7a550d",
+          "#ae7a13",
+          "#e39f19",
+          "#ebb64a",
+          "#f1cb7f",
+          "#f7e0b3",
+          "#fdf6e8"
+        ]
+      },
+      "warn-line": {
+        "role": "neutral",
+        "displayName": "Warn Line",
+        "canonical": "#e8c88e",
+        "tonalRamp": [
+          "#402e0d",
+          "#705017",
+          "#a07321",
+          "#d1962b",
+          "#ddae59",
+          "#e7c689",
+          "#f1ddb9",
+          "#fbf5ea"
+        ]
+      },
+      "fail-red": {
+        "role": "neutral",
+        "displayName": "Fail Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#440d09",
+          "#771710",
+          "#aa2117",
+          "#de2b1e",
+          "#e7594e",
+          "#ee8982",
+          "#f5bab5",
+          "#fceae8"
+        ]
+      },
+      "fail-wash": {
+        "role": "neutral",
+        "displayName": "Fail Wash",
+        "canonical": "#fde8e6",
+        "tonalRamp": [
+          "#470b06",
+          "#7d140a",
+          "#b31d0e",
+          "#e92513",
+          "#f05445",
+          "#f4867b",
+          "#f9b8b1",
+          "#fde9e7"
+        ]
+      },
+      "fail-line": {
+        "role": "neutral",
+        "displayName": "Fail Line",
+        "canonical": "#efb4ae",
+        "tonalRamp": [
+          "#40110d",
+          "#711f16",
+          "#a12c20",
+          "#d23929",
+          "#de6458",
+          "#e89188",
+          "#f1beb9",
+          "#fbebea"
+        ]
+      },
+      "info-blue": {
+        "role": "neutral",
+        "displayName": "Info Blue",
+        "canonical": "#1a4fa0",
+        "tonalRamp": [
+          "#0b2042",
+          "#133974",
+          "#1b52a6",
+          "#236bd8",
+          "#538ce3",
+          "#85adeb",
+          "#b7cff3",
+          "#e9f0fb"
+        ]
+      },
+      "info-wash": {
+        "role": "neutral",
+        "displayName": "Info Wash",
+        "canonical": "#e7effb",
+        "tonalRamp": [
+          "#0b2142",
+          "#133a74",
+          "#1c53a5",
+          "#246cd7",
+          "#538de2",
+          "#85aeeb",
+          "#b7cff3",
+          "#e9f0fb"
+        ]
+      },
+      "unknown-slate": {
+        "role": "neutral",
+        "displayName": "Unknown Slate",
+        "canonical": "#4a5160",
+        "tonalRamp": [
+          "#21242b",
+          "#3b404c",
+          "#545c6d",
+          "#6d788e",
+          "#8e96a8",
+          "#afb5c1",
+          "#d0d3db",
+          "#f1f2f4"
+        ]
+      },
+      "unknown-wash": {
+        "role": "neutral",
+        "displayName": "Unknown Wash",
+        "canonical": "#ecebe6",
+        "tonalRamp": [
+          "#2b2a21",
+          "#4d4a3a",
+          "#6e6953",
+          "#8f896d",
+          "#a8a48d",
+          "#c2beae",
+          "#dbd9cf",
+          "#f4f3f1"
+        ]
+      },
+      "unknown-line": {
+        "role": "neutral",
+        "displayName": "Unknown Line",
+        "canonical": "#c3c2ba",
+        "tonalRamp": [
+          "#2b2a22",
+          "#4b4a3b",
+          "#6c6a55",
+          "#8d896f",
+          "#a7a48f",
+          "#c0bfaf",
+          "#dad9d0",
+          "#f4f3f1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero H1 only; the one place the file raises its voice."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings and dialog titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, role labels, editor block titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface copy; 56–72ch measure for prose."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, eyebrows, section indices, table headers."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Scores, counts, codes, dates, and aligned columns."
+      },
+      "doc": {
+        "displayName": "Evidence",
+        "purpose": "Verbatim quoted posting excerpts only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "6px 6px 0 var(--ink)",
+        "purpose": "Hero specimen sheet resting on the page."
+      },
+      {
+        "name": "action-lift",
+        "value": "4px 4px 0 var(--ink)",
+        "purpose": "Analyze CTA at rest; 5px hover, 2px pressed."
+      },
+      {
+        "name": "overlay-lift",
+        "value": "var(--shadow-2)",
+        "purpose": "Comparison dialog only."
+      },
+      {
+        "name": "hairline-lift",
+        "value": "var(--shadow-1)",
+        "purpose": "Faintest sheet separation; prefer a rule."
+      },
+      {
+        "name": "focus-glow",
+        "value": "0 0 0 2px var(--accent-wash)",
+        "purpose": "Field focus halo, alongside the 2px focus outline."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Default easing for all state transitions."
+      },
+      {
+        "name": "dur-1",
+        "value": "90ms",
+        "purpose": "Hover, focus, and press feedback."
+      },
+      {
+        "name": "dur-2",
+        "value": "140ms",
+        "purpose": "Chevron rotation and skip-link reveal."
+      },
+      {
+        "name": "dur-3",
+        "value": "200ms",
+        "purpose": "Specimen entrance and progress width."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation-duration 0.001ms !important; transition-duration 0.001ms !important",
+        "purpose": "Global override under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "1080px"
+      },
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "small",
+        "value": "768px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The strongest action on a screen: white text on Registrar Blue with a Press Ink border.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Analyze</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--border-control); border-radius:var(--r-2); font-family:var(--font-ui); font-size:var(--fs-13); font-weight:500; line-height:1; cursor:pointer; transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }\n.ds-btn-primary { border-color:var(--rule-strong); background:var(--accent); color:var(--on-accent); }\n.ds-btn-primary:hover { background:var(--accent-hover); }\n.ds-btn-primary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet page-level action: Sheet White with a control border that darkens on hover.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Reset</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--border-control); border-radius:var(--r-2); font-family:var(--font-ui); font-size:var(--fs-13); font-weight:500; line-height:1; cursor:pointer; transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }\n.ds-btn-secondary { background:var(--surface); color:var(--ink); }\n.ds-btn-secondary:hover { border-color:var(--ink-3); background:var(--surface-2); }\n.ds-btn-secondary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-btn-secondary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Borderless tertiary action in Registrar Ink that gains a blue wash on hover.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Compare</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid transparent; border-radius:var(--r-2); font-family:var(--font-ui); font-size:var(--fs-13); font-weight:500; line-height:1; cursor:pointer; transition: background-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }\n.ds-btn-ghost { background:transparent; color:var(--accent-ink); }\n.ds-btn-ghost:hover { background:var(--accent-wash); }\n.ds-btn-ghost:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-btn-ghost:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action: Fail Wash fill, Fail Red text and border.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Remove</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--border-control); border-radius:var(--r-2); font-family:var(--font-ui); font-size:var(--fs-13); font-weight:500; line-height:1; cursor:pointer; transition: background-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }\n.ds-btn-danger { border-color:var(--fail-bd); background:var(--fail-bg); color:var(--fail-fg); }\n.ds-btn-danger:hover { border-color:var(--fail-fg); }\n.ds-btn-danger:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-btn-danger:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Analyze CTA",
+      "kind": "button",
+      "refersTo": "analyze-cta",
+      "description": "The signature primary action: 2px Press Ink border and a 4px hard offset that presses down.",
+      "html": "<button class=\"ds-analyze\">Analyze eligibility &amp; fit</button>",
+      "css": ".ds-analyze { min-height:46px; padding:0 20px; border:2px solid var(--rule-strong); border-radius:var(--r-2); background:var(--accent); box-shadow:4px 4px 0 var(--ink); color:var(--on-accent); font-family:var(--font-ui); font-size:var(--fs-14); font-weight:500; cursor:pointer; transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }\n.ds-analyze:hover { background:var(--accent-hover); box-shadow:5px 5px 0 var(--ink); transform:translate(-1px,-1px); }\n.ds-analyze:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-analyze:active { box-shadow:2px 2px 0 var(--ink); transform:translate(1px,1px); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px control with a mono uppercase label; focus adds a blue border, wash glow, and outline.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Company</span><input class=\"ds-input\" value=\"Northwind Labs\" /></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; font-family:var(--font-ui); }\n.ds-field-label { color:var(--ink-3); font-family:var(--font-data); font-size:var(--fs-11); font-weight:500; letter-spacing:0.08em; text-transform:uppercase; }\n.ds-input { width:100%; min-height:44px; padding:0 10px; border:1px solid var(--border-control); border-radius:var(--r-2); background:var(--surface); color:var(--ink); font:inherit; font-size:var(--fs-14); transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }\n.ds-input:hover { border-color:var(--ink-3); }\n.ds-input:focus { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-wash); outline:2px solid var(--focus); outline-offset:2px; }"
+    },
+    {
+      "name": "Check Pill",
+      "kind": "chip",
+      "refersTo": "check-pill",
+      "description": "44pt checkbox chip; checked fills Registrar Wash and the box fills blue.",
+      "html": "<label class=\"ds-pill\"><span class=\"ds-pill-box\">✓</span>Hybrid</label>",
+      "css": ".ds-pill { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 10px; border:1px solid var(--ink); border-radius:var(--r-2); background:var(--accent-wash); color:var(--ink); font-family:var(--font-ui); font-size:var(--fs-13); cursor:pointer; transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }\n.ds-pill:hover { border-color:var(--ink-3); background:var(--surface-2); }\n.ds-pill:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-pill-box { display:grid; place-items:center; width:16px; height:16px; border:1px solid var(--accent); border-radius:var(--r-1); background:var(--accent); color:var(--on-accent); font-size:11px; line-height:1; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A white sheet on Bond Paper with a 1px Filing Grey border and 20px padding.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Your profile</h3><p class=\"ds-card-sub\">Education, conditions, and preferences.</p></section>",
+      "css": ".ds-card { padding:20px; border:1px solid var(--rule); border-radius:var(--r-2); background:var(--surface); color:var(--ink); font-family:var(--font-ui); }\n.ds-card-title { margin:0; font-size:var(--fs-16); font-weight:600; letter-spacing:-0.01em; }\n.ds-card-sub { margin:2px 0 0; color:var(--ink-3); font-size:var(--fs-13); line-height:1.45; }"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "64px sticky Bond Paper bar with a square blue brand mark and mono meta line.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand-mark\">JM</span><span class=\"ds-brand-word\">JobMatch<span class=\"ds-brand-period\">.</span>AI</span></a><span class=\"ds-nav-meta\"><span class=\"ds-dot\"></span>DETERMINISTIC · LOCAL</span></header>",
+      "css": ".ds-nav { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:64px; padding:0 16px; border-bottom:1px solid var(--rule); background:var(--paper); font-family:var(--font-ui); }\n.ds-brand { display:inline-flex; align-items:center; gap:10px; min-height:44px; color:var(--ink); text-decoration:none; }\n.ds-brand:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }\n.ds-brand-mark { display:grid; place-items:center; width:26px; height:26px; border-radius:var(--r-1); background:var(--accent); color:var(--on-accent); font-family:var(--font-data); font-size:10px; font-weight:500; letter-spacing:0.04em; }\n.ds-brand-word { font-size:var(--fs-16); font-weight:600; letter-spacing:-0.02em; }\n.ds-brand-period { font-family:var(--font-data); color:var(--accent); }\n.ds-nav-meta { display:inline-flex; align-items:center; gap:8px; color:var(--ink-3); font-size:var(--fs-11); letter-spacing:0.09em; }\n.ds-dot { width:6px; height:6px; background:var(--accent); }"
+    },
+    {
+      "name": "Status Stamp",
+      "kind": "custom",
+      "refersTo": "status-stamp-pass",
+      "description": "Read-only status mark in a Pass Wash tint; stamps never act as buttons.",
+      "html": "<span class=\"ds-stamp ds-stamp-pass\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>PASS</span>",
+      "css": ".ds-stamp { display:inline-flex; align-items:center; gap:5px; padding:2px 7px; border:1px solid var(--rule); border-radius:var(--r-1); background:var(--surface); color:var(--ink-2); font-family:var(--font-ui); font-size:var(--fs-11); line-height:1.5; white-space:nowrap; }\n.ds-stamp-pass { border-color:var(--pass-bd); background:var(--pass-bg); color:var(--pass-fg); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Advisor's Case File",
+    "overview": "JobMatchAI looks like the working file of a careful career advisor: warm paper, press-black ink, ruled columns, index labels, evidence slips, and rubber stamps. The interface is calm and exacting rather than loud. Its authority comes from visible structure — numbered sections, hairline ledgers, monospace labels, quoted source text — not from decoration or brand flourishes.\n\nThe density is high but ordered. Content is packed into ruled ledgers and compact cards, yet each block is separated by a real rule or a paper-tone step, so the eye can walk the page column by column. Warm paper and a single registrar-blue accent keep the dense record from feeling clinical. Depth is tactile: sheets sit on sheets, controls press down by a pixel, and emphasis is a hard offset rather than a soft glow.\n\nThe system must not drift into a gamified applicant tracker. No streaks, badges-as-rewards, confetti, mascot voices, or playful progress celebration.",
+    "keyCharacteristics": [
+      "Warm bond-paper ground with white sheets and a strict press-ink rule system.",
+      "One structural accent (Registrar Blue) used for action, selection, and focus — never decoration.",
+      "Three typographic voices: sans for interface, mono for labels and data, serif italic for quoted evidence.",
+      "Ruled ledgers, index numbers, and rubber-stamp statuses instead of generic cards and badges.",
+      "Tactile, mechanical interaction: 2–4px radii, 1px control borders, a 1px press, hard-offset lift.",
+      "Dense but airy: a 4/8/12/16/20/24/32/40/48/64 spacing rhythm, 1180px shell, 44pt touch targets."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Registrar Blue covers at most a tenth of any screen. It marks action, selection, focus, and the section index — nothing else. If a surface needs visual interest, add structure (a rule, an index, a label), not blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status-Only Colour Rule",
+        "body": "Green, amber, red, and their washes are reserved for outcomes and risks. They never appear as decorative accents, hover tints, or brand moments.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper-Not-White Rule",
+        "body": "The page ground is Bond Paper. Pure white is only for a sheet that sits on top of it. A screen of flat white is off-system.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-Eyebrow Rule",
+        "body": "Every structural label is monospace, uppercase, 9–12px, with 0.06–0.12em tracking. Mono never carries body copy, button labels at length, or paragraph text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif-Evidence Rule",
+        "body": "Serif italic means \"this is quoted from the posting.\" It is never used for interface copy, emphasis, or decorative pull-quotes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Aligned-Figures Rule",
+        "body": "Any number that sits in a column or is compared against another number uses the mono face with tabular numerals. Proportional figures in ledgers are a defect.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper-Stack Rule",
+        "body": "Lift is a hard offset in Press Ink that makes a sheet look physically raised. Diffuse glows, long soft shadows, and coloured shadows are off-system.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Press-Down Rule",
+        "body": "Every pressable control answers with a mechanical 1px shift (translateY(1px) on :active). An offset-shadow control collapses its shadow toward 2px instead of moving the sheet.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One-Overlay Rule",
+        "body": "Only true overlays (the comparison dialog) get soft elevation. Content that lives on the page never floats.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Straight-Edge Rule",
+        "body": "Corners stay at 2px or 4px. If a surface feels too sharp, add a rule or a tonal step — do not increase the radius.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Physical-Rotation Rule",
+        "body": "Tilt only things that could be a real object on a desk (a specimen sheet, a rubber stamp). Controls and containers remain orthogonal.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep Registrar Blue to action, selection, focus, and section indices — at most a tenth of the screen.",
+      "Do separate surfaces with a 1px Filing Grey rule or a 2px Press Ink rule before reaching for a shadow.",
+      "Do set every structural label in mono uppercase with 0.06–0.12em tracking, and every column of figures in tabular mono.",
+      "Do quote posting text in IBM Plex Serif italic, verbatim, with its source nearby.",
+      "Do keep controls at 44pt and give every press a 1px mechanical response.",
+      "Do reserve hard-offset lift for physical artefacts and the primary action; keep 2–4px radii and square stamps.",
+      "Do let Unknown look quiet (slate/wash) and distinct from Fail."
+    ],
+    "donts": [
+      "Don't add gamification: streaks, reward badges, confetti, mascots, or celebratory progress animations.",
+      "Don't introduce a second accent hue, purple/indigo gradients, glassmorphism, or coloured glow shadows.",
+      "Don't use large radii, pill-shaped containers, or floating card stacks; the system is ruled paper, not a modern SaaS dashboard.",
+      "Don't use serif for interface copy or mono for paragraphs.",
+      "Don't rotate functional controls or containers; tilt only specimen/stamp artefacts.",
+      "Don't use status colours decoratively or make a status wash the page background.",
+      "Don't express a score's meaning through colour alone; always pair it with the status stamp label and reason."
+    ]
+  }
+}

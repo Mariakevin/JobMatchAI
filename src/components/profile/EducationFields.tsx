@@ -1,4 +1,5 @@
 import { Field } from "../ui/Field";
+import { createEmptyEducation } from "../../lib/defaults";
 import type { EducationItem } from "../../types";
 
 type EducationFieldsProps = {
@@ -7,6 +8,10 @@ type EducationFieldsProps = {
 };
 
 export function EducationFields({ education, onChange }: EducationFieldsProps) {
+  // A fresh profile has no education records. Render one editable blank group so
+  // the user can start typing without first adding a record.
+  const items = education.length === 0 ? [createEmptyEducation()] : education;
+
   return (
     <section className="editor-block" aria-labelledby="education-title">
       <h4 className="editor-block__title" id="education-title">
@@ -16,11 +21,11 @@ export function EducationFields({ education, onChange }: EducationFieldsProps) {
         Hard eligibility is evaluated against these facts. Correct anything the parser missed.
       </p>
 
-      {education.map((item, index) => {
+      {items.map((item, index) => {
         const prefix = `edu-${index}`;
         return (
           <div className="education-item" key={prefix}>
-            {education.length > 1 ? (
+            {items.length > 1 ? (
               <p className="education-item__index mono">RECORD {String(index + 1).padStart(2, "0")}</p>
             ) : null}
             <div className="field-grid field-grid--education">

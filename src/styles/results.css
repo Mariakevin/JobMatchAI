@@ -614,6 +614,13 @@
   background: var(--surface-3);
 }
 
+.score-breakdown__provisional {
+  margin-top: 8px;
+  color: var(--warn-fg);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .score-breakdown__formula {
   margin-top: 10px;
   color: var(--ink-3);

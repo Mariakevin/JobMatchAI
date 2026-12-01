@@ -583,6 +583,10 @@
   background: var(--info-fg);
 }
 
+.score-meter--neutral .score-meter__segment.is-filled {
+  background: var(--surface-3);
+}
+
 .progress {
   height: 5px;
   overflow: hidden;

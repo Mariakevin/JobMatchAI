@@ -104,7 +104,7 @@ export function MatchCard({
             <li>
               <Timer size={12} aria-hidden="true" />
               <span className="mono">
-                {detail.weekly_hours ? `${detail.weekly_hours} hrs/wk` : "Hours unstated"}
+                {detail.weekly_hours != null ? `${detail.weekly_hours} hrs/wk` : "Hours unstated"}
               </span>
             </li>
             <li>

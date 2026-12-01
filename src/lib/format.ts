@@ -207,12 +207,54 @@ export function skillStatusTone(status: SkillEvidenceState): Tone {
   }
 }
 
-export function scoreBand(score: number | null | undefined): { label: string; tone: Tone } {
-  if (score === null || score === undefined) return { label: "Not scored", tone: "unknown" };
-  if (score >= 75) return { label: "Strong fit", tone: "pass" };
-  if (score >= 50) return { label: "Moderate fit", tone: "info" };
-  if (score >= 25) return { label: "Limited fit", tone: "warn" };
-  return { label: "Low fit", tone: "fail" };
+export type ScoreBand = {
+  label: string;
+  tone: Tone;
+  /** Numeric value to display, or null when the value is suppressed. */
+  score: number | null;
+  /** False when the score must not be shown as a dominant figure. */
+  showScore: boolean;
+};
+
+type ScoreBandMeta = {
+  isProvisional?: boolean;
+  coverage?: number;
+  label?: string;
+};
+
+export function scoreBand(
+  score: number | null | undefined,
+  meta: ScoreBandMeta = {},
+): ScoreBand {
+  const provisional = meta.isProvisional === true;
+  const coverage =
+    typeof meta.coverage === "number" && Number.isFinite(meta.coverage)
+      ? meta.coverage
+      : 0;
+
+  // A provisional score is never presented as a confident fit band, and below a
+  // 60% coverage floor the dominant number is suppressed.
+  if (provisional && coverage < 60) {
+    return { label: "Not enough evidence", tone: "warn", score: null, showScore: false };
+  }
+
+  if (score === null || score === undefined || !Number.isFinite(score)) {
+    const label =
+      meta.label && meta.label.trim() && meta.label !== "Profile fit"
+        ? meta.label
+        : "Not enough information";
+    return { label, tone: "unknown", score: null, showScore: false };
+  }
+
+  // A provisional score is never presented as a confident fit band.
+  if (provisional) {
+    return { label: "Provisional fit", tone: "warn", score, showScore: true };
+  }
+
+  if (score >= 75) return { label: "Strong fit", tone: "pass", score, showScore: true };
+  if (score >= 50) return { label: "Moderate fit", tone: "info", score, showScore: true };
+  if (score >= 25) return { label: "Limited fit", tone: "warn", score, showScore: true };
+  return { label: "Low fit", tone: "fail", score, showScore: true };
 }
 
 export function riskSeverityMeta(severity: string): {
