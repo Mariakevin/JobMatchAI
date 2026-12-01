@@ -21,7 +21,7 @@ import {
   createEmptyProfile,
 } from "../lib/defaults";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
-import { mergeExtraction, mergeExtractionCriteria } from "../lib/mergeInternship";
+import { applyExtraction, clearDerivedOnDescriptionChange, hasExtractedFacts } from "../lib/mergeInternship";
 
 export type ExtractionMeta = {
   attempted: boolean;
@@ -38,34 +38,6 @@ function isMatchable(item: InternshipDetail): boolean {
 
 function postingLabel(item: InternshipDetail): string {
   return item.title.trim() ? `“${item.title.trim()}”` : "an untitled role";
-}
-
-function clearDerivedFields(item: InternshipDetail, description: string): InternshipDetail {
-  return {
-    ...item,
-    description,
-    domain: "",
-    responsibilities: [],
-    stipend_disclosed: true,
-    application_deadline: null,
-    eligibility_conditions: [],
-    required_skills: [],
-    preferred_skills: [],
-    tools_and_tech: [],
-    has_contradictions: false,
-    contradiction_details: [],
-  };
-}
-
-function hasExtractedFacts(item: InternshipDetail): boolean {
-  return (
-    item.eligibility_conditions.length > 0 ||
-    item.required_skills.length > 0 ||
-    item.preferred_skills.length > 0 ||
-    item.work_mode !== "any" ||
-    item.stipend_amount !== null ||
-    item.is_unpaid
-  );
 }
 
 export function useWorkspace() {
@@ -504,7 +476,7 @@ export function useWorkspace() {
         const next = prev.map((item) => {
           if (item.id !== id) return item;
           if (field === "description") {
-            return clearDerivedFields(item, String(value));
+            return clearDerivedOnDescriptionChange(item, String(value)).internship;
           }
           return { ...item, [field]: value } as InternshipDetail;
         });
@@ -614,7 +586,9 @@ export function useWorkspace() {
         if (data.internship) {
           setInternshipsState((prev) => {
             const next = prev.map((item) =>
-              item.id === id ? mergeExtraction(item, data.internship as InternshipDetail) : item,
+              item.id === id
+  ? applyExtraction({ base: item, extracted: data.internship as InternshipDetail, mode: "explicit" }).internship
+  : item,
             );
             internshipsRef.current = next;
             return next;
@@ -653,7 +627,7 @@ export function useWorkspace() {
     (id: string, internship: InternshipDetail) => {
       setInternshipsState((prev) => {
         const next = prev.map((item) =>
-          item.id === id ? mergeExtraction(item, internship) : item,
+          item.id === id ? applyExtraction({ base: item, extracted: internship, mode: "file" }).internship : item,
         );
         internshipsRef.current = next;
         return next;
@@ -725,7 +699,10 @@ export function useWorkspace() {
               controller.signal,
             );
             if (data.internship) {
-              structuredMap.set(item.id, mergeExtractionCriteria(item, data.internship));
+              structuredMap.set(
+                item.id,
+                applyExtraction({ base: item, extracted: data.internship, mode: "implicit-criteria" }).internship,
+              );
               autoExtracted.push(item.id);
             } else {
               structuredMap.set(item.id, item);
