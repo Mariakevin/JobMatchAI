@@ -84,7 +84,26 @@ class MatcherTests(unittest.TestCase):
         )
         self.assertEqual(payload["version"], matcher_module.MATCHER_CONTRACT_VERSION)
         self.assertEqual(payload["profile"]["skills"], ["python"])
+        self.assertIsInstance(payload["structured_profile"], dict)
+        self.assertIsInstance(payload["structured_response"], dict)
+
         self.assertEqual(len(payload["matches"]), 1)
+        match_payload = payload["matches"][0]
+        self.assertEqual(
+            set(match_payload),
+            {
+                "id",
+                "title",
+                "company",
+                "score",
+                "matched_skills",
+                "missing_skills",
+                "eligibility",
+                "requirements_found",
+                "structured_analysis",
+            },
+        )
+        self.assertEqual(set(match_payload["eligibility"]), {"status", "detail"})
 
 
 if __name__ == "__main__":

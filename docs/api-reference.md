@@ -217,6 +217,36 @@ The endpoint also accepts:
 
 The legacy path runs the legacy matcher and also returns a structured response. New integrations should use the structured request so profile and posting corrections can be supplied explicitly.
 
+### Versioned legacy response
+
+The legacy path returns a versioned envelope (`MATCHER_CONTRACT_VERSION = 1` in api/matcher.py). The `version` field is additive: it is `1` for this contract, and all previously returned keys keep their meaning. Unknown or future versions should be handled defensively.
+
+Example shape (abbreviated):
+
+~~~json
+{
+  "version": 1,
+  "profile": { "skills": ["python"], "education": "", "experience": "", "projects": "" },
+  "structured_profile": { "id": "profile_1" },
+  "matches": [
+    {
+      "id": "0",
+      "title": "Python Developer Intern",
+      "company": "Example Organisation",
+      "score": 100,
+      "matched_skills": ["python"],
+      "missing_skills": [],
+      "eligibility": { "status": "needs_review", "detail": "..." },
+      "requirements_found": true,
+      "structured_analysis": null
+    }
+  ],
+  "structured_response": { "profile": {}, "matches": [], "weights": {} }
+}
+~~~
+
+`structured_analysis` is the structured per-match analysis when available, otherwise `null`.
+
 ## POST /api/reanalyze
 
 Content type: application/json
@@ -246,4 +276,4 @@ The frontend client is in src/lib/api.ts. It:
 
 ## Versioning note
 
-The FastAPI app currently declares version 0.2.0. There is no separately documented public API compatibility policy yet. Check api/main.py and the OpenAPI schema before depending on a field or behaviour.
+The FastAPI app currently declares version 0.2.0. The legacy matcher response carries an explicit contract version (`version: 1`, `MATCHER_CONTRACT_VERSION` in api/matcher.py); the structured `/api/match` and `/api/reanalyze` responses are not versioned yet. Check api/main.py and the OpenAPI schema before depending on a field or behaviour.

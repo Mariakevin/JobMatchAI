@@ -159,7 +159,7 @@ export function useWorkspace() {
     resetAnalysis();
 
     setStatusMessage("Workspace reset to an empty state.");
-  }, [clearInFlight, resetResume, resetInternships, resetAnalysis, setInternshipsState, setStatusMessage]);
+  }, [clearInFlight, resetResume, resetInternships, resetAnalysis, setStatusMessage]);
 
   const matchableCount = internships.filter(isMatchable).length;
   const hasProfileSignal = resumeText.trim().length > 0 || profile.skills.length > 0;
