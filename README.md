@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/Frontend-React_18_%2B_TypeScript-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Bundler-Vite_6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Tests](https://img.shields.io/badge/Tests-Passing-4caf50?style=flat-square&logo=githubactions&logoColor=white)](#-automated-testing--scenario-matrix)
+[![Tests](https://img.shields.io/badge/Tests-214_test_cases_in_source-4caf50?style=flat-square)](#-automated-testing--scenario-matrix)
 [![Deterministic Engine](https://img.shields.io/badge/Engine-Deterministic_Rules-orange?style=flat-square)](#-deterministic-hard-eligibility-engine)
 [![WCAG 2.2 AA](https://img.shields.io/badge/Accessibility-WCAG_2.2_AA-1F4FD8?style=flat-square)](#-design-system)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
@@ -273,7 +273,7 @@ JobMatchAI/
 │   ├── lib/              # api client, defaults, formatting, match filters, internship merge, report
 │   ├── hooks/            # useWorkspace (state, sequencing, abort, debounce)
 │   └── components/       # layout, ui, profile, internships, results + AnalyzeBar
-├── tests/                # ~180 tests (unit, API, scenarios, e2e, hardening, parser edges, regression)
+├── tests/                # 214 test definitions (184 Python + 30 frontend; unit, API, scenarios, e2e, hardening, parser edges, regression)
 ├── docs/                 # Design research & system documentation
 └── ...
 ```
@@ -289,7 +289,7 @@ JobMatchAI/
 | Icons | lucide-react |
 | Backend | FastAPI, Pydantic v2, Uvicorn, python-multipart |
 | Document parsing | pypdf, python-docx |
-| Testing | unittest (~180 tests; pytest-compatible) |
+| Testing | unittest (184 Python test methods; pytest-compatible) + Vitest (30 frontend cases) |
 
 ---
 
@@ -298,7 +298,7 @@ JobMatchAI/
 - **No Data Harvesting or Auto-Submissions:** Runs on the student's device / private backend instance. Never auto-applies or sends data to third parties.
 - **Untrusted Document Boundaries:** All uploaded text is parsed as data, not system instructions (prompt-injection safe).
 - **Zero Hallucination of Credentials:** Missing information results in `UNKNOWN` with clear questions to ask the employer.
-- **Privacy First:** Resumes and postings are processed in-memory. No persistent tracking or third-party ad pixels.
+- **Local-first privacy:** Analysis does not call external AI services or send documents to third parties by design. The browser stores workspace snapshots and cached analysis in localStorage; this storage is not encrypted and may persist until cleared.
 - **API Hardening:** Request bodies are capped at 6 MB; mutating `/api/*` endpoints are rate limited per IP (sliding window, default 120 requests/minute, `/api/health` exempt, overridable via `JOBMATCH_RATE_LIMIT_PER_MIN`); uploads are checked for magic bytes and unsafe ZIP structures; extracted text and model outputs are length-capped; errors are sanitized without leaking internals.
 
 ---
@@ -313,7 +313,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Run the test suite (~180 tests; no live server needed):
+Run the backend test suite (184 Python test methods in source; no live server needed):
 
 ```bash
 source .venv/bin/activate
