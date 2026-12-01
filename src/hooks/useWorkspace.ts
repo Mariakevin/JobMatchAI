@@ -20,6 +20,7 @@ import {
   createEmptyInternship,
   createEmptyProfile,
 } from "../lib/defaults";
+import { addEditedField, isMatchable, postingLabel } from "../lib/internships";
 import { clearWorkspaceSnapshot, loadWorkspaceSnapshot, saveWorkspaceSnapshot } from "../lib/persistence";
 import { countMatches, filterMatches, type MatchTab } from "../lib/matchFilters";
 import { applyExtraction, clearDerivedOnDescriptionChange, hasExtractedFacts } from "../lib/mergeInternship";
@@ -32,14 +33,6 @@ export type ExtractionMeta = {
 export type SkillCorrectionAction = "self_report" | "confirm_gap";
 
 const TEXT_PARSE_DEBOUNCE_MS = 500;
-
-function isMatchable(item: InternshipDetail): boolean {
-  return item.title.trim().length > 0 && item.description.trim().length > 0;
-}
-
-function postingLabel(item: InternshipDetail): string {
-  return item.title.trim() ? `“${item.title.trim()}”` : "an untitled role";
-}
 
 export function useWorkspace() {
   const restored = loadWorkspaceSnapshot();
@@ -476,11 +469,6 @@ export function useWorkspace() {
     },
     [commitProfile],
   );
-
-function addEditedField(current: string[] | undefined, field: string): string[] {
-  if (field === "userEditedFields") return current ?? [];
-  return [...new Set([...(current ?? []), field])];
-}
 
   const updateInternshipField = useCallback(
     (
