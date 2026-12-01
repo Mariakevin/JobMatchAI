@@ -168,12 +168,19 @@ def extract_work_mode(text: str) -> tuple[WorkMode, str]:
     if loc_match:
         location = loc_match.group(1).strip()
     elif not is_remote:
+        # Explicit "based in X" / "located in X" / "in X" (capitalized place name).
+        in_match = re.search(
+            r"\b(?:based in|located in|office in|in)\s+([A-Z][A-Za-z]+(?:[\s\-][A-Z][A-Za-z]+)*)",
+            text,
+        )
         city_match = re.search(
-            r"\b(Bangalore|Bengaluru|Mumbai|Delhi|Hyderabad|Pune|Chennai|New York|San Francisco|London|Seattle|Austin)\b",
+            r"\b(Bangalore|Bengaluru|Mumbai|Delhi|Hyderabad|Pune|Chennai|New York|San Francisco|London|Seattle|Austin|Berlin|Singapore)\b",
             text,
             re.IGNORECASE,
         )
-        if city_match:
+        if in_match:
+            location = in_match.group(1).strip()
+        elif city_match:
             location = city_match.group(1)
 
     return mode, location

@@ -91,6 +91,8 @@ export type EligibilityCondition = {
 
 export type InternshipDetail = {
   id: string;
+  /** Fields the user manually edited; extraction must not overwrite them. */
+  userEditedFields?: string[];
   title: string;
   company: string;
   source_url?: string | null;

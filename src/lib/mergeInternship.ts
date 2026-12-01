@@ -103,6 +103,12 @@ export function applyExtraction(input: ApplyExtractionInput): ApplyExtractionRes
       description: base.description,
       source_url: base.source_url ?? extracted.source_url ?? null,
     };
+    // Preserve fields the user manually edited; extraction must not overwrite them.
+    for (const key of base.userEditedFields ?? []) {
+      (internship as unknown as Record<string, unknown>)[key] =
+        (base as unknown as Record<string, unknown>)[key];
+    }
+    internship.userEditedFields = [...(base.userEditedFields ?? [])];
   }
 
   // Defensive copies so callers can't mutate shared arrays through aliases.

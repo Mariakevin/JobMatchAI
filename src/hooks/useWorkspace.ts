@@ -472,6 +472,11 @@ export function useWorkspace() {
     [commitProfile],
   );
 
+function addEditedField(current: string[] | undefined, field: string): string[] {
+  if (field === "userEditedFields") return current ?? [];
+  return [...new Set([...(current ?? []), field])];
+}
+
   const updateInternshipField = useCallback(
     (
       id: string,
@@ -484,9 +489,14 @@ export function useWorkspace() {
         const next = prev.map((item) => {
           if (item.id !== id) return item;
           if (field === "description") {
-            return clearDerivedOnDescriptionChange(item, String(value)).internship;
+            const cleared = clearDerivedOnDescriptionChange(item, String(value)).internship;
+            return { ...cleared, userEditedFields: addEditedField(item.userEditedFields, "description") };
           }
-          return { ...item, [field]: value } as InternshipDetail;
+          return {
+            ...item,
+            [field]: value,
+            userEditedFields: addEditedField(item.userEditedFields, String(field)),
+          } as InternshipDetail;
         });
         internshipsRef.current = next;
         return next;

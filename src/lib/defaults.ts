@@ -51,6 +51,7 @@ export function createEmptyProfile(): StudentProfile {
 export function createEmptyInternship(id = "intern_draft"): InternshipDetail {
   return {
     id,
+    userEditedFields: [],
     title: "",
     company: "",
     description: "",
