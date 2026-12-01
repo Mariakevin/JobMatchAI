@@ -221,6 +221,8 @@ export type InternshipMatchAnalysis = {
 };
 
 export type MatchResponse = {
+  /** Explicit version of the structured match contract. */
+  contract_version?: number;
   profile: StudentProfile;
   matches: InternshipMatchAnalysis[];
   scoring_weights: Record<string, number>;

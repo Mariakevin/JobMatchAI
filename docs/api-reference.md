@@ -196,7 +196,7 @@ This endpoint supports two request forms.
 
 The profile and internship objects must conform to StudentProfile and InternshipDetail. The endpoint accepts between 1 and 20 internship objects. Pydantic defaults and optional fields are defined in api/models.py.
 
-The response is a MatchResponse containing the profile, sorted matches, and scoring weights. Each match contains eligibility, fit score, skill matches, practical fit, risk indicators, gap report, and the parsed internship detail.
+The response is a `MatchResponse` containing an additive `contract_version` (currently `1`), the profile, sorted matches, and scoring weights. Each match contains eligibility, fit score, skill matches, practical fit, risk indicators, gap report, and the parsed internship detail.
 
 ### Legacy request form
 
@@ -251,7 +251,7 @@ Example shape (abbreviated):
 
 Content type: application/json
 
-Accepts the same structured body as /api/match. It runs the structured orchestrator again and returns a MatchResponse. This endpoint is used after a student changes profile or skill information.
+Accepts the same structured body as /api/match. It runs the structured orchestrator again and returns a MatchResponse with the same `contract_version`. This endpoint is used after a student changes profile or skill information.
 
 ## Validation and errors
 
@@ -276,4 +276,4 @@ The frontend client is in src/lib/api.ts. It:
 
 ## Versioning note
 
-The FastAPI app currently declares version 0.2.0. The legacy matcher response carries an explicit contract version (`version: 1`, `MATCHER_CONTRACT_VERSION` in api/matcher.py); the structured `/api/match` and `/api/reanalyze` responses are not versioned yet. Check api/main.py and the OpenAPI schema before depending on a field or behaviour.
+The FastAPI app currently declares version 0.2.0. The legacy matcher response carries an explicit contract version (`version: 1`, `MATCHER_CONTRACT_VERSION` in api/matcher.py), and the structured `/api/match` and `/api/reanalyze` responses carry `contract_version` (`MATCH_RESPONSE_CONTRACT_VERSION = 1` in api/models.py). Both version fields are additive. Check api/main.py and the OpenAPI schema before depending on a field or behaviour.

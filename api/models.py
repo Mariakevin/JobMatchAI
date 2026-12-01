@@ -336,7 +336,11 @@ class InternshipMatchAnalysis(BaseModel):
     internship_detail: InternshipDetail
 
 
+MATCH_RESPONSE_CONTRACT_VERSION = 1
+
+
 class MatchResponse(BaseModel):
+    contract_version: int = MATCH_RESPONSE_CONTRACT_VERSION
     profile: StudentProfile
     matches: list[InternshipMatchAnalysis]
     scoring_weights: dict[str, float] = Field(

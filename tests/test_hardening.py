@@ -17,6 +17,7 @@ from api.main import (
     extract_resume,
     match,
     parse_resume_text,
+    reanalyze,
     TextParseRequest,
 )
 from api.models import (
@@ -487,6 +488,22 @@ class ErrorBoundaryTests(unittest.TestCase):
                 match(request)
         self.assertEqual(ctx.exception.status_code, 500)
         self.assertEqual(ctx.exception.detail, "Could not complete matching.")
+
+    def test_structured_match_response_is_versioned(self) -> None:
+        request = StructuredMatchRequest(
+            profile=StudentProfile(),
+            internships=[InternshipDetail(title="Intern", description="Python")],
+        )
+        result = match(request)
+        self.assertEqual(result["contract_version"], 1)
+
+    def test_structured_reanalyze_response_is_versioned(self) -> None:
+        request = StructuredMatchRequest(
+            profile=StudentProfile(),
+            internships=[InternshipDetail(title="Intern", description="Python")],
+        )
+        result = reanalyze(request)
+        self.assertEqual(result["contract_version"], 1)
 
 
 class LegacyMatchContractTests(unittest.TestCase):
