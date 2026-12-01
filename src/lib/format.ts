@@ -276,6 +276,19 @@ export type FitConfidence = {
 
 /** Single fit-confidence contract; derive once and render everywhere. */
 export function fitPresentation(fitScore: FitScore): FitConfidence {
+  const backend = fitScore.confidence;
+  if (backend) {
+    return {
+      state: backend.state,
+      displayScore: backend.display_score ?? null,
+      band: backend.band,
+      tone: backend.tone,
+      coverage: backend.coverage,
+      provisionalTotal: backend.provisional_total ?? null,
+      reason: backend.reason ?? null,
+      isProvisional: backend.is_provisional,
+    };
+  }
   const rawScore = fitScore.score ?? null;
   const isProvisional = fitScore.is_provisional === true;
   const coverage =

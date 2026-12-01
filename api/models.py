@@ -266,6 +266,17 @@ class ScoreBreakdown(BaseModel):
     practical_preferences: Optional[float] = None
 
 
+class FitConfidence(BaseModel):
+    state: str  # NOT_SCORED | NOT_ENOUGH_EVIDENCE | PROVISIONAL | SCORED
+    display_score: Optional[int] = None
+    band: str = ""
+    tone: str = "unknown"
+    coverage: float = 0.0
+    provisional_total: Optional[int] = None
+    reason: Optional[str] = None
+    is_provisional: bool = False
+
+
 class FitScore(BaseModel):
     score: Optional[int] = None  # 0-100 whole number or None if not enough info
     label: str = "Profile fit"
@@ -277,6 +288,7 @@ class FitScore(BaseModel):
     )
     breakdown: ScoreBreakdown = Field(default_factory=ScoreBreakdown)
     unresolved_reasons: list[str] = Field(default_factory=list)
+    confidence: Optional[FitConfidence] = None
 
 
 class PracticalFitComparison(BaseModel):

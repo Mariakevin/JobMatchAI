@@ -162,6 +162,16 @@ export type FitScore = {
   label: string;
   is_provisional: boolean;
   coverage_percentage: number;
+  confidence?: {
+    state: "NOT_SCORED" | "NOT_ENOUGH_EVIDENCE" | "PROVISIONAL" | "SCORED";
+    display_score: number | null;
+    band: string;
+    tone: "pass" | "warn" | "fail" | "info" | "unknown" | "neutral";
+    coverage: number;
+    provisional_total: number | null;
+    reason: string | null;
+    is_provisional: boolean;
+  };
   formula_description: string;
   breakdown: ScoreBreakdown;
   unresolved_reasons: string[];

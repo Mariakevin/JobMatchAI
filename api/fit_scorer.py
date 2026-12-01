@@ -6,6 +6,7 @@ import re
 from typing import Optional
 
 from api.models import (
+    FitConfidence,
     FitScore,
     OverallEligibility,
     PracticalFitComparison,
@@ -301,6 +302,86 @@ def calculate_practical_fit(
     )
 
 
+def _first_reason(reasons: list[str]) -> str | None:
+    return reasons[0] if reasons else None
+
+
+def _fit_confidence(
+    *,
+    score: Optional[int],
+    is_provisional: bool,
+    coverage: float,
+    label: str,
+    unresolved_reasons: list[str],
+) -> FitConfidence:
+    cov = (
+        coverage
+        if isinstance(coverage, (int, float)) and math.isfinite(coverage)
+        else 0.0
+    )
+    sc = score if isinstance(score, int) and not isinstance(score, bool) else None
+    provisional_total = sc if is_provisional and sc is not None else None
+    reason = _first_reason(unresolved_reasons)
+
+    if is_provisional and cov < COVERAGE_PROVISIONAL_THRESHOLD:
+        return FitConfidence(
+            state="NOT_ENOUGH_EVIDENCE",
+            display_score=None,
+            band="Not enough evidence",
+            tone="warn",
+            coverage=cov,
+            provisional_total=provisional_total,
+            reason=reason,
+            is_provisional=True,
+        )
+    if sc is None:
+        stripped = label.strip() if isinstance(label, str) else ""
+        band = (
+            stripped
+            if stripped and stripped != "Profile fit"
+            else "Not enough information"
+        )
+        return FitConfidence(
+            state="NOT_SCORED",
+            display_score=None,
+            band=band,
+            tone="unknown",
+            coverage=cov,
+            provisional_total=None,
+            reason=reason,
+            is_provisional=is_provisional,
+        )
+    if is_provisional:
+        return FitConfidence(
+            state="PROVISIONAL",
+            display_score=sc,
+            band="Provisional fit",
+            tone="warn",
+            coverage=cov,
+            provisional_total=sc,
+            reason=reason,
+            is_provisional=True,
+        )
+    if sc >= 75:
+        band, tone = "Strong fit", "pass"
+    elif sc >= 50:
+        band, tone = "Moderate fit", "info"
+    elif sc >= 25:
+        band, tone = "Limited fit", "warn"
+    else:
+        band, tone = "Low fit", "fail"
+    return FitConfidence(
+        state="SCORED",
+        display_score=sc,
+        band=band,
+        tone=tone,
+        coverage=cov,
+        provisional_total=None,
+        reason=reason,
+        is_provisional=False,
+    )
+
+
 def calculate_fit_score(
     skill_matches: list[SkillMatchItem],
     profile: StudentProfile,
@@ -434,6 +515,13 @@ def calculate_fit_score(
             coverage_percentage=coverage_pct,
             breakdown=breakdown,
             unresolved_reasons=unresolved_reasons,
+            confidence=_fit_confidence(
+                score=None,
+                is_provisional=True,
+                coverage=coverage_pct,
+                label="Not enough information",
+                unresolved_reasons=unresolved_reasons,
+            ),
         )
 
     # Calculate normalized weighted score
@@ -459,4 +547,11 @@ def calculate_fit_score(
         coverage_percentage=coverage_pct,
         breakdown=breakdown,
         unresolved_reasons=unresolved_reasons,
+        confidence=_fit_confidence(
+            score=normalized_score,
+            is_provisional=is_provisional,
+            coverage=coverage_pct,
+            label=label,
+            unresolved_reasons=unresolved_reasons,
+        ),
     )
