@@ -57,6 +57,14 @@ export default function App() {
       <main id="main" className="page">
         <Hero />
 
+        {workspace.persistenceWarning ? (
+          <div className="shell">
+            <Alert tone="warn" title="Progress not saved" className="workspace-alert">
+              {workspace.persistenceWarning}
+            </Alert>
+          </div>
+        ) : null}
+
         <div className="shell">
           <section className="workspace-section" aria-labelledby="profile-heading">
             <SectionHeading

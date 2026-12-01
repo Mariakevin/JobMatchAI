@@ -28,6 +28,7 @@ export function useWorkspace() {
   const extractAborts = useRef<Record<string, AbortController>>({});
   const analysisSeq = useRef(0);
   const analysisAbort = useRef<AbortController | null>(null);
+  const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null);
 
   const {
     analysisResult,
@@ -125,7 +126,12 @@ export function useWorkspace() {
   });
 
   useEffect(() => {
-    saveWorkspaceSnapshot({ resumeText, profile, internships });
+    const saved = saveWorkspaceSnapshot({ resumeText, profile, internships });
+    setPersistenceWarning(
+      saved
+        ? null
+        : "Changes could not be saved on this device (storage is unavailable or full). Copy or export anything you need before closing.",
+    );
   }, [resumeText, profile, internships]);
 
   const clearInFlight = useCallback(() => {
@@ -199,6 +205,7 @@ export function useWorkspace() {
     resumeError,
     parseNotice,
     statusMessage,
+    persistenceWarning,
 
     matchableCount,
     isReadyToAnalyze,
