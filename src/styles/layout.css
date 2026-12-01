@@ -143,6 +143,30 @@
   line-height: var(--lh-body);
 }
 
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+.hero__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.hero__jump:hover {
+  color: var(--accent-ink);
+}
+
 .guarantees {
   display: flex;
   flex-wrap: wrap;
@@ -395,6 +419,10 @@
 @media (max-width: 768px) {
   .shell {
     padding-inline: var(--s-5);
+  }
+
+  .site-header__meta {
+    display: none;
   }
 
   .hero h1 {

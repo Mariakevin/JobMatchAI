@@ -1,4 +1,6 @@
-import { FileSearch, ListChecks, Lock } from "lucide-react";
+import { ArrowRight, FileSearch, ListChecks, Lock } from "lucide-react";
+
+import { Button } from "../ui/Button";
 
 const GUARANTEES = [
   { icon: ListChecks, label: "No black-box score" },
@@ -6,7 +8,7 @@ const GUARANTEES = [
   { icon: Lock, label: "Your data, in memory" },
 ];
 
-export function Hero() {
+export function Hero({ onStart, hasProfile }: { onStart: () => void; hasProfile: boolean }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="shell hero__grid">
@@ -25,6 +27,15 @@ export function Hero() {
             preferences, and inspect listing warnings — with visible rules and rationales,
             not an opaque score.
           </p>
+          <div className="hero__actions">
+            <Button variant="primary" onClick={onStart}>
+              {hasProfile ? "Review your profile" : "Start with your resume"}
+            </Button>
+            <a className="hero__jump" href="#roles-heading">
+              or paste a posting
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </div>
           <ul className="guarantees" aria-label="Product guarantees">
             {GUARANTEES.map(({ icon: Icon, label }) => (
               <li key={label} className="guarantee">

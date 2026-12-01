@@ -20,6 +20,14 @@ import { useWorkspace } from "./hooks/useWorkspace";
 export default function App() {
   const workspace = useWorkspace();
 
+  const focusResume = useCallback(() => {
+    const input = document.getElementById("resume-text") as HTMLTextAreaElement | null;
+    if (!input) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    input.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+  }, []);
+
   const focusResults = useCallback(() => {
     const node = document.getElementById("results");
     if (!node) return;
@@ -60,10 +68,24 @@ export default function App() {
   return (
     <div id="top">
       <SkipLink />
-      <SiteHeader onReset={workspace.resetWorkspace} />
+      <SiteHeader
+        onReset={workspace.resetWorkspace}
+        onAnalyze={() => {
+          void workspace.analyze();
+        }}
+        onViewResults={focusResults}
+        canAnalyze={workspace.isReadyToAnalyze}
+        analyzing={workspace.analyzing || workspace.reanalyzing}
+        resultCount={workspace.analysisResult?.matches.length ?? 0}
+      />
 
       <main id="main" className="page">
-        <Hero />
+        <Hero
+          onStart={focusResume}
+          hasProfile={
+            workspace.resumeText.trim().length > 0 || workspace.profile.skills.length > 0
+          }
+        />
 
         {workspace.persistenceWarning ? (
           <div className="shell">
