@@ -1,4 +1,5 @@
 import { ProgressBar } from "../ui/ProgressBar";
+import { fitPresentation } from "../../lib/format";
 import type { FitScore, ScoreBreakdown as ScoreBreakdownType } from "../../types";
 
 const ROWS: Array<{ key: keyof ScoreBreakdownType; label: string; weight: number }> = [
@@ -11,6 +12,7 @@ const ROWS: Array<{ key: keyof ScoreBreakdownType; label: string; weight: number
 
 export function ScoreBreakdown({ fitScore }: { fitScore: FitScore }) {
   const breakdown = fitScore.breakdown ?? {};
+  const confidence = fitPresentation(fitScore);
 
   return (
     <div className="score-breakdown">
@@ -37,9 +39,9 @@ export function ScoreBreakdown({ fitScore }: { fitScore: FitScore }) {
           </div>
         );
       })}
-      {fitScore.is_provisional && fitScore.score !== null && fitScore.score !== undefined ? (
+      {confidence.provisionalTotal !== null ? (
         <p className="score-breakdown__provisional mono">
-          Provisional weighted score {fitScore.score}/100 — not a ranking.
+          Provisional weighted score {confidence.provisionalTotal}/100 — not a ranking.
         </p>
       ) : null}
       <p className="score-breakdown__formula mono">

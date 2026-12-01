@@ -10,6 +10,8 @@ import type {
   StudentProfile,
 } from "../types";
 
+import { fitPresentation } from "./format";
+
 const REPORT_FILENAME = "jobmatch-audit-report.md";
 
 function safeText(value: unknown): string {
@@ -141,11 +143,15 @@ function appendEligibility(lines: string[], match: InternshipMatchAnalysis): voi
 }
 
 function appendFitScore(lines: string[], fit: FitScore): void {
+  const confidence = fitPresentation(fit);
   lines.push("", "### Fit score", "");
   lines.push("- Score: **" + scoreLabel(fit.score) + "**");
+  lines.push("- State: " + confidence.state);
+  lines.push("- Band: " + orDash(confidence.band));
   lines.push("- Label: " + orDash(fit.label));
-  lines.push("- Provisional: " + boolLabel(fit.is_provisional));
+  lines.push("- Provisional: " + boolLabel(confidence.isProvisional));
   lines.push("- Coverage: " + scoreLabel(fit.coverage_percentage) + "%");
+  if (confidence.provisionalTotal !== null) lines.push("- Provisional total: " + scoreLabel(confidence.provisionalTotal) + "/100");
   lines.push("- Formula: " + orDash(fit.formula_description));
 
   const breakdown: Array<[string, number | null | undefined]> = [

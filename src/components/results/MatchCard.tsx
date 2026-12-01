@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { AuditAccordion } from "./AuditAccordion";
+import { fitPresentation } from "../../lib/format";
 import { FitScoreBox } from "./FitScoreBox";
 import { RiskAlerts } from "./RiskAlerts";
 import { Alert } from "../ui/Alert";
@@ -60,12 +61,13 @@ export function MatchCard({
   const tone = eligibilityTone(status);
   const detail = match.internship_detail;
   const detailsId = `match-details-${match.internship_id}`;
+  const fit = fitPresentation(match.fit_score);
 
   return (
     <article className={`match-card match-card--${tone}`} data-status={status}>
       <span className={`match-card__rail match-card__rail--${tone}`} aria-hidden="true" />
 
-      {status === "NEEDS_CONFIRMATION" ? (
+      {status === "NEEDS_CONFIRMATION" || fit.isProvisional ? (
         <Alert tone="warn" title="Verification required before relying on this score">
           {match.eligibility.summary}
         </Alert>
