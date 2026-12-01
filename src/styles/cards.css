@@ -202,19 +202,52 @@
 }
 
 .role-card__label {
+  flex: 0 0 auto;
   color: var(--ink-3);
   font-size: var(--fs-11);
   letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.role-card__state {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.role-card__state--ready {
+  color: var(--pass-fg);
+}
+
+.role-card__state--ready::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  background: currentColor;
 }
 
 .role-card__remove {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .role-card__fields {
   display: grid;
   gap: var(--s-4);
   padding: var(--s-4);
+}
+
+/* Feedback sits inside the field stack, so it does not repeat the card padding. */
+.role-card__fields > .extracted-preview {
+  padding: 0;
+}
+
+.role-card__fields > .conditions-panel {
+  margin: 0;
 }
 
 /* ---------- Extracted preview ---------- */
@@ -609,6 +642,15 @@
 
   .role-card__head {
     padding-inline: var(--s-3);
+  }
+
+  .role-card__label {
+    display: none;
+  }
+
+  .role-card__state {
+    font-size: 9px;
+    letter-spacing: 0.08em;
   }
 }
 

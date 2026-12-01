@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 
+import { isMatchable } from "../../lib/internships";
 import { ConditionsEditor } from "./ConditionsEditor";
 import { ExtractedPreview } from "./ExtractedPreview";
 import { InternshipFields } from "./InternshipFields";
@@ -91,6 +92,21 @@ export function InternshipCard({
           Internship role {number}: {internship.title || internship.company || "untitled"}
         </h3>
         <span className="role-card__label mono">INTERNSHIP ROLE</span>
+        <span
+          className={`role-card__state mono${isMatchable(internship) ? " role-card__state--ready" : ""}`}
+          aria-label={
+            isMatchable(internship)
+              ? "Posting ready to analyze"
+              : "Add a job description before analyzing"
+          }
+          title={
+            isMatchable(internship)
+              ? "This posting has a description and can be analyzed."
+              : "Add a job description to include this posting in the analysis."
+          }
+        >
+          {isMatchable(internship) ? "READY" : "ADD DESCRIPTION"}
+        </span>
         <IconButton
           label={`Remove internship role ${number}`}
           icon={<X size={16} />}
@@ -107,29 +123,29 @@ export function InternshipCard({
         onFieldChange={onFieldChange}
         onExtract={onExtract}
         onFileExtract={onFileExtract}
-      />
-
-      <ExtractedPreview
-        internship={internship}
-        meta={meta}
-        editorOpen={editorOpen}
-        onToggleEditor={() => onToggleEditor(internship.id)}
-      />
-
-      {editorOpen && (meta?.attempted || hasData) ? (
-        <ConditionsEditor
+      >
+        <ExtractedPreview
           internship={internship}
-          onChangeCondition={handleChangeCondition}
-          onChangeSkills={handleChangeSkills}
-          onAddCondition={handleAddCondition}
-          onRemoveCondition={(conditionIndex) => {
-            const next = internship.eligibility_conditions.filter(
-              (_, itemIndex) => itemIndex !== conditionIndex,
-            );
-            onFieldChange(internship.id, "eligibility_conditions", next);
-          }}
+          meta={meta}
+          editorOpen={editorOpen}
+          onToggleEditor={() => onToggleEditor(internship.id)}
         />
-      ) : null}
+
+        {editorOpen && (meta?.attempted || hasData) ? (
+          <ConditionsEditor
+            internship={internship}
+            onChangeCondition={handleChangeCondition}
+            onChangeSkills={handleChangeSkills}
+            onAddCondition={handleAddCondition}
+            onRemoveCondition={(conditionIndex) => {
+              const next = internship.eligibility_conditions.filter(
+                (_, itemIndex) => itemIndex !== conditionIndex,
+              );
+              onFieldChange(internship.id, "eligibility_conditions", next);
+            }}
+          />
+        ) : null}
+      </InternshipFields>
     </article>
   );
 }

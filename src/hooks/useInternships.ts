@@ -3,7 +3,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { InternshipDetail } from "../types";
 import { createEmptyInternship } from "../lib/defaults";
-import { addEditedField, postingLabel } from "../lib/internships";
+import { addEditedField, matchableTitle, postingLabel } from "../lib/internships";
 import { applyExtraction, clearDerivedOnDescriptionChange, hasExtractedFacts } from "../lib/mergeInternship";
 import { extractInternship, getErrorMessage, isAbortError } from "../lib/api";
 import type { ExtractionMeta } from "./useAnalysis";
@@ -179,7 +179,7 @@ export function useInternships({
       try {
         const data = await extractInternship(
           {
-            title: target.title || "Internship Position",
+            title: matchableTitle(target),
             company: target.company,
             description: target.description,
             source_url: target.source_url ?? null,
