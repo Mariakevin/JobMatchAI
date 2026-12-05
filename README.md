@@ -149,6 +149,7 @@ $$\text{Profile Fit Score} = \text{round}\left( \frac{\sum_{i \in \text{Evaluabl
 
 ### Prerequisites
 
+- **Linux**
 - **Python 3.10+**
 - **Node.js 20+** and **npm**
 
@@ -159,7 +160,7 @@ git clone https://github.com/Mariakevin/JobMatchAI.git
 cd JobMatchAI
 
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 
 uvicorn api.main:app --reload --port 8000
@@ -207,7 +208,7 @@ The suite covers unit tests, direct in-process API tests (`tests/test_api.py` ca
 | 16 | Low-Quality Scan | Clean HTTP 400/422 with guidance | ✅ |
 
 ```
-Ran ~180 tests
+Ran 184 tests
 OK
 ```
 
@@ -309,7 +310,7 @@ JobMatchAI/
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 ```
 
@@ -319,12 +320,12 @@ Run the backend test suite (184 Python test methods in source; no live server ne
 source .venv/bin/activate
 python -m unittest discover -s tests
 # or
-.venv/bin/python -m pytest
+.venv/bin/pytest
 ```
 
-> Note: a bare `pytest` found on `PATH` may run under a different Python
-> interpreter than `.venv`. Use `.venv/bin/python -m pytest`, or activate the
-> virtualenv first, so tests run against the same interpreter and packages.
+> Note: a bare `pytest` found on system `PATH` may run under a different Python
+> interpreter than `.venv`. Use `.venv/bin/pytest`, `.venv/bin/python -m pytest`,
+> or activate the virtualenv first, so tests run against the same interpreter and packages.
 
 Lint (Ruff `E4/E7/E9/F`; config in `ruff.toml`):
 

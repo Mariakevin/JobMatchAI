@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+Linux desktop web application
 
 ## Users
 
@@ -45,7 +45,7 @@ The product name is JobMatchAI. Its voice is plain, evidence-backed, and honest 
 ## Evidence on Hand
 
 - Working FastAPI backend and React 18 + TypeScript frontend in this repository.
-- A 180-test suite covering the engine, parsers, API, scenarios, hardening, and regressions.
+- A 214-test suite (184 Python tests and 30 frontend tests) covering the engine, parsers, API, scenarios, hardening, regressions, and client utilities.
 - README and docs describing the scoring model, condition states, provenance, and security posture.
 - No real customer testimonials, benchmarks, pricing, or partner claims exist; future work must not fabricate them.
 

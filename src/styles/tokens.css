@@ -43,9 +43,9 @@
   --focus: #1f4fd8;
 
   /* Type */
-  --font-ui: "IBM Plex Sans", "Public Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-doc: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-ui: "IBM Plex Sans", system-ui, "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Noto Sans Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+  --font-doc: "IBM Plex Serif", "Noto Serif", "Liberation Serif", "DejaVu Serif", serif;
   --fs-11: 0.6875rem;
   --fs-12: 0.75rem;
   --fs-13: 0.8125rem;

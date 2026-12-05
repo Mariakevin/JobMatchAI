@@ -1,6 +1,7 @@
 # Getting started
 
 ## Prerequisites
+- Linux
 - Python 3.10 or newer
 - Node.js 20 or newer and npm
 - Git
@@ -18,10 +19,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn api.main:app --reload --port 8000
 ~~~
-Windows PowerShell activation: .venv\\Scripts\\Activate.ps1.
 
-Health: http://localhost:8000/api/health  
-Swagger: http://localhost:8000/docs
+Health: http://127.0.0.1:8000/api/health  
+Swagger: http://127.0.0.1:8000/docs
 
 ## Frontend
 In another terminal:
@@ -29,11 +29,12 @@ In another terminal:
 npm install
 npm run dev
 ~~~
-Open http://localhost:5173. Vite proxies /api requests to the backend at port 8000. npm run build runs TypeScript checks and the production Vite build.
+Open http://127.0.0.1:5173 (or http://localhost:5173). Vite proxies /api requests to the backend at http://127.0.0.1:8000. npm run build runs TypeScript checks and the production Vite build.
 
 ## Tests
 ~~~bash
 python -m unittest discover -s tests -v
+pytest
 npm test
 npm run build
 ~~~

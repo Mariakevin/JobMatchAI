@@ -31,47 +31,47 @@ colors:
   unknown-line: "#c3c2ba"
 typography:
   display:
-    fontFamily: "IBM Plex Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+    fontFamily: "IBM Plex Sans, system-ui, Noto Sans, Liberation Sans, DejaVu Sans, sans-serif"
     fontSize: "3rem"
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: "-0.035em"
   headline:
-    fontFamily: "IBM Plex Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+    fontFamily: "IBM Plex Sans, system-ui, Noto Sans, Liberation Sans, DejaVu Sans, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "IBM Plex Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+    fontFamily: "IBM Plex Sans, system-ui, Noto Sans, Liberation Sans, DejaVu Sans, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.3
   body:
-    fontFamily: "IBM Plex Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+    fontFamily: "IBM Plex Sans, system-ui, Noto Sans, Liberation Sans, DejaVu Sans, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, Noto Sans Mono, Liberation Mono, DejaVu Sans Mono, monospace"
     fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: "0.08em"
   label-sm:
-    fontFamily: "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, Noto Sans Mono, Liberation Mono, DejaVu Sans Mono, monospace"
     fontSize: "0.5625rem"
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: "0.08em"
   data:
-    fontFamily: "IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, Noto Sans Mono, Liberation Mono, DejaVu Sans Mono, monospace"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.35
     letterSpacing: "0.01em"
   doc:
-    fontFamily: "IBM Plex Serif, Georgia, Times New Roman, serif"
+    fontFamily: "IBM Plex Serif, Noto Serif, Liberation Serif, DejaVu Serif, serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.45
@@ -212,7 +212,7 @@ Status colour is a vocabulary, not a decoration: green, amber, red, blue, and sl
 **Display Font:** IBM Plex Sans (with system sans fallbacks)
 **Body Font:** IBM Plex Sans (with system sans fallbacks)
 **Label/Data Font:** IBM Plex Mono (with monospace fallbacks)
-**Evidence Font:** IBM Plex Serif (with Georgia / Times fallbacks)
+**Evidence Font:** IBM Plex Serif (with Noto Serif / Liberation Serif fallbacks)
 
 **Character:** A single humanist sans carries the interface; monospace supplies the bureaucratic layer of labels, indices, counts, and figures; serif italic appears only when the interface quotes a posting. The pairing reads as a well-set office document — precise, slightly technical, and warm enough to read for long sessions.
 
